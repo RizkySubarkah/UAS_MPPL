@@ -2,7 +2,7 @@
 
 **Dokumen Acuan:** `PRD.md` (Versi 2.0)  
 **Terakhir Diperbarui:** 23 Oktober 2026  
-**Status Keseluruhan:** CP-5 Selesai (Menunggu Tinjauan Pengguna)
+**Status Keseluruhan:** CP-6 Selesai (Menunggu Tinjauan Pengguna)
 
 ---
 
@@ -15,7 +15,7 @@
 | **CP-3** | Migration, Model, Relasi, Seeder (Admin & Dummy) | **SELESAI** | 2026-10-23 | 4 tabel bisnis + Sanctum, 4 Model Eloquent, Seeder akun demo & jenis surat |
 | **CP-4** | Auth API (Register, Login, Logout, Role Middleware) | **SELESAI** | 2026-10-23 | Skenario 1, 2, 3, 19, 21 + enforce warga lulus (11 test, 43 assertion) |
 | **CP-5** | Modul Jenis Surat (Publik & Admin) | **SELESAI** | 2026-10-23 | Skenario 4 & 14, CRUD Admin tanpa delete, uji asap server asli (22 test, 83 assertion) |
-| **CP-6** | Modul Pengajuan, Status & Otorisasi Pemilik | Menunggu | - | Skenario 5, 8-13, 20 |
+| **CP-6** | Modul Pengajuan, Status & Otorisasi Pemilik | **SELESAI** | 2026-10-23 | Skenario 5, 8-13, 15, 20 + Ringkasan Admin, uji asap demo account (39 test, 128 assertion) |
 | **CP-7** | Modul Upload & Download Dokumen Privat | Menunggu | - | Skenario 6, 7, 22 |
 | **CP-8** | Backend Feature Test lengkap & Dokumentasi API | Menunggu | - | - |
 | **CP-9** | Setup Flutter di `mobile/`, Auth, Token Storage, Base URL | Menunggu | - | - |
@@ -29,59 +29,62 @@
 ## Catatan Keputusan Arsitektur & Konfigurasi
 
 1. **Nama Database Utama vs Database Pengujian:**
-   - **Database Utama:** `kelurahan_digital` (MySQL 8.0.30 via Laragon).
+   - **Database Utama:** `kelurahan_digital` (MySQL 8.0.30 via Laragon). Berisi data awal seeder lokal.
    - **Database Pengujian:** `kelurahan_digital_test` (terisolasi untuk PHPUnit).
-2. **Karakteristik Modul Jenis Surat:**
-   - Endpoint publik (`GET /api/jenis-surat`, `GET /api/jenis-surat/{id}`) hanya menampilkan data dengan `aktif = true`. Detail surat nonaktif merespons 404.
-   - Endpoint admin (`GET /api/admin/jenis-surat`) menampilkan semua jenis surat termasuk nonaktif.
-   - Tidak ada endpoint penghapusan permanen (`DELETE`) sesuai PRD 4 FR-09 dan Aturan Bisnis 12 (data historis terjaga). Pengelolaan status dilakukan via `PATCH /api/admin/jenis-surat/{id}/aktif`.
+2. **Karakteristik Modul Pengajuan Surat (PRD Bagian 4 & 7):**
+   - **Pembuatan Pengajuan:** Hanya role `warga` yang dapat membuat pengajuan. Input dari warga hanya `id_jenis_surat` aktif. `id_user` diambil dari token, `tanggal_pengajuan` diisi otomatis `now()`, `status` awal adalah `Menunggu`, dan kolom `catatan` diabaikan jika dikirim oleh warga (hanya boleh diisi Admin).
+   - **Otorisasi Akses:** Warga hanya dapat melihat daftar dan detail pengajuan miliknya sendiri. Akses terhadap pengajuan milik orang lain menghasilkan **HTTP 403 Forbidden**. Admin dapat melihat seluruh pengajuan beserta ringkasan status.
+   - **Aturan Transisi Status:**
+     - `Menunggu` → `Diproses`, `Disetujui`, atau `Ditolak`
+     - `Diproses` → `Disetujui` atau `Ditolak`
+     - `Disetujui` dan `Ditolak` bersifat **final** (percobaan mengubah kembali ditolak HTTP 422).
+     - Status `Ditolak` **wajib** menyertakan catatan penolakan (HTTP 422 jika kosong).
 3. **Format Respons API Seragam (PRD Bagian 9):**
-   - Sukses: `{ "message": "...", "data": { ... } }`
-   - Gagal: `{ "message": "...", "errors": { ... } }`
-   - Menggunakan `JenisSuratResource` untuk standarisasi transformasi data.
+   - Menggunakan `PengajuanResource` dan `DokumenResource` untuk standarisasi transformasi data dan pencegahan N+1 query via eager loading (`jenisSurat`, `user`, `dokumen`).
+4. **Keamanan Kredensial:**
+   - Password dan token rahasia tidak pernah ditampilkan secara penuh pada dokumentasi markdown, commit, maupun log.
 
 ---
 
-## Laporan Pelaksanaan Checkpoint 5 (CP-5)
+## Laporan Pelaksanaan Checkpoint 6 (CP-6)
 
 ### 1. Tujuan
-1. Membangun endpoint publik modul jenis surat:
-   - `GET /api/jenis-surat` (FR-03: hanya menampilkan jenis surat yang aktif).
-   - `GET /api/jenis-surat/{id}` (FR-03: menampilkan detail surat aktif; jika nonaktif atau tidak ditemukan return 404 JSON).
-2. Membangun endpoint admin modul jenis surat (dilindungi middleware `auth:sanctum` dan `role:admin`):
-   - `GET /api/admin/jenis-surat` (FR-09: menampilkan semua surat termasuk nonaktif).
-   - `POST /api/admin/jenis-surat` (FR-09: menambah jenis surat, default `aktif = true`).
-   - `PUT/PATCH /api/admin/jenis-surat/{id}` (FR-09: memperbarui data jenis surat).
-   - `PATCH /api/admin/jenis-surat/{id}/aktif` (FR-09: mengaktifkan / menonaktifkan status surat).
-   - Menjamin **tidak ada endpoint delete permanen** demi integritas data historis.
-3. Menyusun Form Request validasi (`StoreJenisSuratRequest`, `UpdateJenisSuratRequest`, `UpdateStatusJenisSuratRequest`).
-4. Menyusun `JenisSuratResource` untuk konsistensi struktur respons API.
-5. Menulis dan menjalankan Feature Test untuk Skenario 4 dan 14, serta uji otorisasi (403, 401), validasi (422), dan filter aktif/nonaktif.
-6. Melakukan uji asap read-only langsung pada server aplikasi terhadap database `kelurahan_digital`.
+1. Membangun endpoint pengajuan surat:
+   - `POST /api/pengajuan` (FR-04: hanya role `warga`, validasi jenis surat aktif, otomatis isi `id_user`, `tanggal_pengajuan`, status `Menunggu`, catatan diabaikan).
+   - `GET /api/pengajuan` (FR-07: Warga melihat pengajuannya sendiri, Admin melihat semua pengajuan, urut terbaru, filter opsional `?status=`).
+   - `GET /api/pengajuan/{id}` (FR-07: detail pengajuan, hanya pemilik atau Admin, warga lain ditolak 403, tidak ada return 404).
+2. Membangun endpoint pemeriksaan dan status Admin:
+   - `PATCH /api/admin/pengajuan/{id}/status` (FR-08: Admin mengubah status ke `Diproses`, `Disetujui`, `Ditolak`. Penolakan wajib catatan. Status final tidak dapat diubah).
+   - `GET /api/admin/ringkasan` (FR-08: jumlah pengajuan per status dan total; status tanpa pengajuan tetap bernilai 0).
+3. Mengimplementasikan Form Request (`StorePengajuanRequest`, `IndexPengajuanRequest`, `UpdateStatusPengajuanRequest`), Policy otorisasi (`PengajuanPolicy`), dan API Resource (`PengajuanResource`, `DokumenResource`).
+4. Menulis Feature Test komprehensif untuk Skenario 5, 8, 9, 10, 11, 12, 13, 15, 20, ditambah aturan otorisasi dan transisi status pada database `kelurahan_digital_test`.
+5. Melakukan uji asap read-only pada server asli menggunakan akun demo tanpa mengubah data di `kelurahan_digital`.
 
 ### 2. Pemeriksaan Awal
-- Database `kelurahan_digital` telah memiliki tabel `jenis_surat` berisi 3 data awal hasil seeder CP-3.
-- Skema tabel telah mendukung `id_jenis_surat`, `nama_surat`, `deskripsi`, `persyaratan`, `aktif`, dan timestamps. Tidak diperlukan migrasi baru.
+- Database `kelurahan_digital` telah memiliki tabel `pengajuan` dengan relasi FK ke `users` (`CASCADE`) dan `jenis_surat` (`RESTRICT`).
+- Data baris pengajuan pada database utama saat ini bernilai 0.
 
 ### 3. Perubahan yang Dilakukan
 1. **Form Requests:**
-   - [`StoreJenisSuratRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/StoreJenisSuratRequest.php): validasi `nama_surat` (required, max 150), `persyaratan` (required), `deskripsi` (nullable), `aktif` (nullable boolean).
-   - [`UpdateJenisSuratRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/UpdateJenisSuratRequest.php): validasi pembaruan surat.
-   - [`UpdateStatusJenisSuratRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/UpdateStatusJenisSuratRequest.php): validasi `aktif` (required boolean).
-2. **API Resource:**
-   - [`JenisSuratResource.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Resources/JenisSuratResource.php): memetakan `id_jenis_surat`, `nama_surat`, `deskripsi`, `persyaratan`, `aktif` (boolean), dan timestamps.
-3. **Controller:**
-   - [`JenisSuratController.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Controllers/JenisSuratController.php):
-     - `index`: filter `where('aktif', true)`.
-     - `show`: query surat aktif; return 404 jika nonaktif/tidak ada.
-     - `adminIndex`: mengambil semua data surat.
-     - `store`: membuat jenis surat baru (default aktif = true).
-     - `update`: memperbarui atribut jenis surat.
-     - `updateStatus`: memperbarui kolom `aktif`.
-4. **Routing:**
-   - [`routes/api.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/routes/api.php): mendaftarkan rute publik dan admin untuk `JenisSuratController`.
-5. **Feature Test Suite:**
-   - [`JenisSuratTest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/tests/Feature/JenisSuratTest.php): 11 skenario pengujian komprehensif.
+   - [`StorePengajuanRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/StorePengajuanRequest.php): validasi `id_jenis_surat` wajib ada dan harus berstatus `aktif = true`.
+   - [`IndexPengajuanRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/IndexPengajuanRequest.php): validasi filter `status` opsional (`in:Menunggu,Diproses,Disetujui,Ditolak`).
+   - [`UpdateStatusPengajuanRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/UpdateStatusPengajuanRequest.php): validasi `status` (`in:Diproses,Disetujui,Ditolak`) dan `catatan` (wajib jika status `Ditolak`).
+2. **Policy Otorisasi:**
+   - [`PengajuanPolicy.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Policies/PengajuanPolicy.php): memastikan hanya pemilik pengajuan atau Admin yang dapat melihat detail pengajuan.
+3. **API Resources:**
+   - [`PengajuanResource.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Resources/PengajuanResource.php): memetakan atribut pengajuan, relasi `jenisSurat`, `pemohon` (untuk Admin), dan `dokumen`.
+   - [`DokumenResource.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Resources/DokumenResource.php): memetakan daftar dokumen terkait pengajuan.
+4. **Controller:**
+   - [`PengajuanController.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Controllers/PengajuanController.php):
+     - `index`: filter data sesuai role pemanggil, filter status, dan eager loading.
+     - `store`: blokir Admin (403), set otomatis user ID, tanggal pengajuan, status `Menunggu`, dan kosongkan catatan.
+     - `show`: verifikasi otorisasi pemilik vs orang lain (403).
+     - `updateStatus`: menegakkan aturan transisi status, finalitas status, dan keharusan catatan penolakan dalam satu transaksi DB.
+     - `ringkasan`: menghitung jumlah pengajuan per status (Menunggu, Diproses, Disetujui, Ditolak) dan total.
+5. **Routing API:**
+   - [`routes/api.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/routes/api.php): mendaftarkan route `/pengajuan`, `/pengajuan/{id}`, `/admin/ringkasan`, dan `/admin/pengajuan/{id}/status`.
+6. **Feature Test Suite:**
+   - [`PengajuanTest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/tests/Feature/PengajuanTest.php): 17 skenario uji otomatis.
 
 ---
 
@@ -123,72 +126,93 @@ Jenis Surat (Tests\Feature\JenisSurat)
  ✔ Akses tanpa token ditolak 401 saat membuka endpoint admin jenis surat
  ✔ Validasi gagal 422 saat menambah jenis surat
 
-OK (22 tests, 83 assertions)
+Pengajuan (Tests\Feature\Pengajuan)
+ ✔ Warga dapat membuat pengajuan valid
+ ✔ Catatan dari warga diabaikan saat membuat pengajuan
+ ✔ Pengajuan dengan jenis surat nonaktif ditolak 422
+ ✔ Admin membuat pengajuan ditolak 403
+ ✔ Warga melihat detail pengajuannya sendiri
+ ✔ Warga membuka pengajuan milik warga lain ditolak 403
+ ✔ Admin melihat daftar dan detail semua pengajuan
+ ✔ Warga hanya melihat pengajuan miliknya sendiri
+ ✔ Admin mengubah status dan catatan pengajuan
+ ✔ Admin menolak tanpa catatan ditolak 422
+ ✔ Warga melihat status terbaru setelah diperbarui admin
+ ✔ Mengubah status pengajuan yang sudah final ditolak 422
+ ✔ Transisi status tidak diizinkan ditolak 422
+ ✔ Filter status pengajuan berfungsi
+ ✔ Warga mengakses endpoint admin pengajuan ditolak 403
+ ✔ Admin ringkasan menghitung jumlah pengajuan per status
+ ✔ Akses pengajuan tanpa token ditolak 401
+
+OK (39 tests, 128 assertions)
 ```
-- **Total Pengujian Keseluruhan:** 22 passed (100% lulus, 0 gagal).
-- **Total Asersi:** 83 assertions passed.
+- **Total Pengujian Keseluruhan:** 39 pengujian (100% lulus, 0 gagal).
+- **Total Asersi:** 128 assertions passed.
 
-#### B. Uji Asap Read-Only pada Server Asli (`kelurahan_digital`)
-Server Laravel dijalankan via `php artisan serve --port=8000`, kemudian endpoint publik dipanggil:
+#### B. Pemetaan Skenario PRD yang Terverifikasi di CP-6
+| No PRD | Deskripsi Skenario | Hasil Aktual | Status |
+|---|---|---|:---:|
+| **5** | Warga membuat pengajuan | Tersimpan, status `Menunggu`, HTTP 201 | **Lulus** |
+| **8** | Warga melihat status pengajuannya | Data benar, HTTP 200 | **Lulus** |
+| **9** | Warga membuka pengajuan milik Warga lain | Ditolak HTTP 403 Forbidden | **Lulus** |
+| **10** | Admin melihat daftar dan detail semua pengajuan | Semua pengajuan tampil beserta pemohon, HTTP 200 | **Lulus** |
+| **11** | Admin mengubah status + catatan | Tersimpan, HTTP 200 | **Lulus** |
+| **12** | Admin menolak tanpa catatan | Ditolak HTTP 422 Unprocessable Entity | **Lulus** |
+| **13** | Warga melihat status terbaru hasil pembaruan Admin | Status terbaru (`Disetujui`) dan catatan tampil | **Lulus** |
+| **15** | Pengajuan dengan jenis surat nonaktif | Ditolak HTTP 422 | **Lulus** |
+| **20** | Mengubah status pengajuan yang sudah final | Ditolak HTTP 422 | **Lulus** |
+| **Role** | Admin mencoba membuat pengajuan | Ditolak HTTP 403 Forbidden | **Lulus** |
+| **Sec** | Catatan dari Warga saat buat pengajuan | Diabaikan (disimpan `null`) | **Lulus** |
+| **Sec** | Akses tanpa token Bearer | Ditolak HTTP 401 Unauthenticated | **Lulus** |
+| **Filter**| Filter `?status=` valid dan invalid | Filter status bekerja, status invalid return 422 | **Lulus** |
+| **Stat** | Ringkasan jumlah pengajuan per status (Admin) | Menghitung jumlah per status & total secara presisi | **Lulus** |
 
-* **Perintah:**
-  ```powershell
-  Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/jenis-surat" -Method Get | ConvertTo-Json -Depth 5
-  ```
-* **Hasil Output:**
-  ```json
-  {
-      "message": "Daftar jenis surat aktif berhasil diambil.",
-      "data": [
-          {
-              "id_jenis_surat": 1,
-              "nama_surat": "Surat Keterangan Domisili",
-              "deskripsi": "Surat keterangan tempat tinggal / domisili warga di wilayah kelurahan.",
-              "persyaratan": "1. Foto KTP atau Kartu Keluarga (KK)\n2. Surat Pengantar RT/RW",
-              "aktif": true,
-              "created_at": "2026-10-23T11:14:41.000000Z",
-              "updated_at": "2026-10-23T11:14:41.000000Z"
-          },
-          {
-              "id_jenis_surat": 2,
-              "nama_surat": "Surat Keterangan Tidak Mampu",
-              "deskripsi": "Surat keterangan untuk keperluan bantuan sosial, beasiswa, atau jaminan kesehatan warga prasejahtera.",
-              "persyaratan": "1. Foto KTP dan Kartu Keluarga (KK)\n2. Surat Pengantar RT/RW\n3. Foto rumah / tempat tinggal",
-              "aktif": true,
-              "created_at": "2026-10-23T11:14:41.000000Z",
-              "updated_at": "2026-10-23T11:14:41.000000Z"
-          },
-          {
-              "id_jenis_surat": 3,
-              "nama_surat": "Surat Pengantar KTP",
-              "deskripsi": "Surat pengantar untuk penerbitan baru atau perpanjangan KTP elektronik.",
-              "persyaratan": "1. Foto Kartu Keluarga (KK)\n2. Surat Pengantar RT/RW\n3. Surat Kehilangan dari Kepolisian (jika KTP hilang)",
-              "aktif": true,
-              "created_at": "2026-10-23T11:14:41.000000Z",
-              "updated_at": "2026-10-23T11:14:41.000000Z"
-          }
-      ]
-  }
-  ```
-* **Hasil:** Tepat menampilkan 3 data jenis surat hasil seeder.
+#### C. Uji Asap Server Asli Menggunakan Akun Demo (`kelurahan_digital`)
+Uji asap dijalankan secara *read-only* dengan alur login demo, pemanggilan endpoint, dan logout:
 
-#### C. Verifikasi Keutuhan Data `kelurahan_digital`
-Setelah uji asap selesai, verifikasi SQL dilakukan untuk memastikan tidak ada data yang termodifikasi:
-- `users`: **2 baris**
-- `jenis_surat`: **3 baris**
-- `pengajuan`: **0 baris**
-- `dokumen`: **0 baris**
-*Data pada database `kelurahan_digital` terbukti 100% utuh dan tidak berubah.*
+1. **Login Warga Demo (`warga@kelurahan.test`):**
+   - Respons: `Login berhasil.`
+   - Panggilan `GET /api/pengajuan`: Mengembalikan array kosong `[]` (karena database utama belum memiliki pengajuan).
+   - Logout Warga: `Berhasil logout.`
+2. **Login Admin Demo (`admin@kelurahan.test`):**
+   - Respons: `Login berhasil.`
+   - Panggilan `GET /api/pengajuan`: Mengembalikan array kosong `[]`.
+   - Panggilan `GET /api/admin/ringkasan`:
+     ```json
+     {
+         "message": "Ringkasan pengajuan berhasil diambil.",
+         "data": {
+             "Menunggu": 0,
+             "Diproses": 0,
+             "Disetujui": 0,
+             "Ditolak": 0,
+             "total": 0
+         }
+     }
+     ```
+   - Logout Admin: `Berhasil logout.`
+3. **Verifikasi Jumlah Baris Database Utama (`kelurahan_digital`):**
+   ```sql
+   SELECT 'users' AS tabel, COUNT(*) AS total_baris FROM users
+   UNION ALL SELECT 'jenis_surat', COUNT(*) FROM jenis_surat
+   UNION ALL SELECT 'pengajuan', COUNT(*) FROM pengajuan
+   UNION ALL SELECT 'dokumen', COUNT(*) FROM dokumen;
+   ```
+   - `users`: **2 baris**
+   - `jenis_surat`: **3 baris**
+   - `pengajuan`: **0 baris** *(terkonfirmasi tidak ada data dummy/pengujian yang masuk)*
+   - `dokumen`: **0 baris**
 
 ---
 
 ### 5. Hasil
-Modul Jenis Surat untuk publik dan admin telah selesai diimplementasikan, seluruh skenario uji (PRD 4, 14, serta aturan nonaktif/otorisasi/validasi) telah lulus, dan uji asap pada server asli berhasil menampilkan data seeder secara read-only.
+Modul Pengajuan, Pemeriksaan Status Admin, Otorisasi Pemilik, dan Ringkasan telah selesai diimplementasikan dengan 100% lulus seluruh skenario uji otomatis (128 assertions), serta lulus uji asap live server secara aman.
 
 ---
 
 ### 6. Status
-**SELESAI (CP-5)**. Berhenti dan menunggu peninjauan dari pengguna.
+**SELESAI (CP-6)**. Berhenti dan menunggu peninjauan dari pengguna.
 
 ---
 
@@ -197,15 +221,23 @@ Tidak ada kendala teknis.
 
 ---
 
-### 8. Rekomendasi Langkah Berikutnya (CP-6)
-Setelah pengguna meninjau dan memberikan persetujuan untuk CP-6:
-1. Membangun modul Pengajuan Surat (`PengajuanController`):
-   - `GET /api/pengajuan` (FR-07: Warga melihat pengajuannya sendiri, Admin melihat semua pengajuan dengan opsi filter `?status=`).
-   - `POST /api/pengajuan` (FR-04: Warga mengajukan surat aktif, status otomatis `Menunggu`, `id_user` dari token, `tanggal_pengajuan` waktu sekarang, jenis surat nonaktif ditolak 422).
-   - `GET /api/pengajuan/{id}` (FR-07: detail pengajuan; warga lain ditolak 403).
-   - `PATCH /api/admin/pengajuan/{id}/status` (FR-08: Admin mengubah status ke `Diproses`, `Disetujui`, atau `Ditolak`. Penolakan wajib catatan. Status final tidak bisa diubah).
-   - `GET /api/admin/ringkasan` (FR-08 / Ringkasan jumlah pengajuan per status).
-2. Menulis Feature Test untuk Skenario 5, 8, 9, 10, 11, 12, 13, 15, dan 20.
+### 8. Rekomendasi Langkah Berikutnya (CP-7)
+Setelah pengguna meninjau dan memberikan persetujuan untuk CP-7:
+1. Membangun modul Dokumen & Penyimpanan Privat (`DokumenController`):
+   - `POST /api/pengajuan/{id}/dokumen` (FR-05: Warga upload dokumen ke pengajuannya; tipe file `pdf,jpg,jpeg,png`, maksimal 2 MB per file, maksimal 5 dokumen per pengajuan; hanya saat status `Menunggu` atau `Diproses`; disimpan di storage privat `storage/app/private` dengan nama acak).
+   - `GET /api/pengajuan/{id}/dokumen` (FR-05 & FR-07: daftar dokumen milik pengajuan).
+   - `GET /api/dokumen/{id}` (FR-06: streaming/download file dokumen berotorisasi untuk pemilik atau Admin; direct URL di luar controller diblokir).
+2. Menulis Feature Test untuk Skenario 6, 7, dan 22.
+
+---
+
+## Arsip: Laporan Pelaksanaan Checkpoint 5 (CP-5)
+
+### 1. Tujuan
+Penyusunan modul Jenis Surat untuk publik dan admin tanpa fitur delete permanen.
+
+### 2. Hasil & Status CP-5
+CP-5 dinyatakan **SELESAI** pada 2026-10-23.
 
 ---
 

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\JenisSuratController;
+use App\Http\Controllers\PengajuanController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +26,11 @@ Route::get('/jenis-surat/{id}', [JenisSuratController::class, 'show']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    // FR-04 & FR-07: Pengajuan Surat (Warga / Admin)
+    Route::get('/pengajuan', [PengajuanController::class, 'index']);
+    Route::post('/pengajuan', [PengajuanController::class, 'store']);
+    Route::get('/pengajuan/{id}', [PengajuanController::class, 'show']);
+
     // Admin Routes
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/ping', function (Request $request) {
@@ -41,5 +47,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/jenis-surat', [JenisSuratController::class, 'store']);
         Route::match(['put', 'patch'], '/jenis-surat/{id}', [JenisSuratController::class, 'update']);
         Route::patch('/jenis-surat/{id}/aktif', [JenisSuratController::class, 'updateStatus']);
+
+        // FR-08: Pemeriksaan dan Keputusan Admin
+        Route::get('/ringkasan', [PengajuanController::class, 'ringkasan']);
+        Route::patch('/pengajuan/{id}/status', [PengajuanController::class, 'updateStatus']);
     });
 });
