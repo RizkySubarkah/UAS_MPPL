@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\JenisSuratController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login'])->name('login');
 
+// FR-03: Jenis surat aktif untuk publik
+Route::get('/jenis-surat', [JenisSuratController::class, 'index']);
+Route::get('/jenis-surat/{id}', [JenisSuratController::class, 'show']);
+
 /*
 |--------------------------------------------------------------------------
 | Protected Routes (Bearer Token Sanctum)
@@ -20,7 +25,7 @@ Route::post('/login', [AuthController::class, 'login'])->name('login');
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Route uji coba middleware role:admin (CP-4)
+    // Admin Routes
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/ping', function (Request $request) {
             return response()->json([
@@ -30,5 +35,11 @@ Route::middleware('auth:sanctum')->group(function () {
                 ],
             ]);
         });
+
+        // FR-09: Pengelolaan jenis surat oleh Admin
+        Route::get('/jenis-surat', [JenisSuratController::class, 'adminIndex']);
+        Route::post('/jenis-surat', [JenisSuratController::class, 'store']);
+        Route::match(['put', 'patch'], '/jenis-surat/{id}', [JenisSuratController::class, 'update']);
+        Route::patch('/jenis-surat/{id}/aktif', [JenisSuratController::class, 'updateStatus']);
     });
 });

@@ -2,7 +2,7 @@
 
 **Dokumen Acuan:** `PRD.md` (Versi 2.0)  
 **Terakhir Diperbarui:** 23 Oktober 2026  
-**Status Keseluruhan:** CP-4 Selesai (Menunggu Tinjauan Pengguna)
+**Status Keseluruhan:** CP-5 Selesai (Menunggu Tinjauan Pengguna)
 
 ---
 
@@ -14,7 +14,7 @@
 | **CP-2** | Setup backend (Laravel di `backend/`, `.env`, Sanctum) | **SELESAI** | 2026-10-23 | Laravel 13, Sanctum, DB kosong dibuat, server & koneksi DB 200 OK |
 | **CP-3** | Migration, Model, Relasi, Seeder (Admin & Dummy) | **SELESAI** | 2026-10-23 | 4 tabel bisnis + Sanctum, 4 Model Eloquent, Seeder akun demo & jenis surat |
 | **CP-4** | Auth API (Register, Login, Logout, Role Middleware) | **SELESAI** | 2026-10-23 | Skenario 1, 2, 3, 19, 21 + enforce warga lulus (11 test, 43 assertion) |
-| **CP-5** | Modul Jenis Surat (Publik & Admin) | Menunggu | - | Skenario 4, 14, 15 |
+| **CP-5** | Modul Jenis Surat (Publik & Admin) | **SELESAI** | 2026-10-23 | Skenario 4 & 14, CRUD Admin tanpa delete, uji asap server asli (22 test, 83 assertion) |
 | **CP-6** | Modul Pengajuan, Status & Otorisasi Pemilik | Menunggu | - | Skenario 5, 8-13, 20 |
 | **CP-7** | Modul Upload & Download Dokumen Privat | Menunggu | - | Skenario 6, 7, 22 |
 | **CP-8** | Backend Feature Test lengkap & Dokumentasi API | Menunggu | - | - |
@@ -29,92 +29,65 @@
 ## Catatan Keputusan Arsitektur & Konfigurasi
 
 1. **Nama Database Utama vs Database Pengujian:**
-   - **Database Utama:** `kelurahan_digital` (MySQL 8.0.30 via Laragon). Berisi data asli/seeder lokal (4 tabel bisnis + 2 tabel teknis).
-   - **Database Pengujian:** `kelurahan_digital_test`. Seluruh automated test (PHPUnit / Feature Test) diisolasi 100% ke database ini. Database utama dilindungi pengaman ganda di level `phpunit.xml`, `.env.testing`, dan exception assertion di `tests/TestCase.php`.
-2. **Karakteristik Skema & Autentikasi:**
-   - Tabel `users` menggunakan Primary Key `id_user` dan kolom nama `nama`.
-   - Autentikasi API menggunakan Bearer Token via **Laravel Sanctum**.
-   - Role pengguna dibatasi hanya dua: `warga` dan `admin`. Registrasi publik selalu menghasilkan `role = 'warga'` (input role dari client diabaikan).
+   - **Database Utama:** `kelurahan_digital` (MySQL 8.0.30 via Laragon).
+   - **Database Pengujian:** `kelurahan_digital_test` (terisolasi untuk PHPUnit).
+2. **Karakteristik Modul Jenis Surat:**
+   - Endpoint publik (`GET /api/jenis-surat`, `GET /api/jenis-surat/{id}`) hanya menampilkan data dengan `aktif = true`. Detail surat nonaktif merespons 404.
+   - Endpoint admin (`GET /api/admin/jenis-surat`) menampilkan semua jenis surat termasuk nonaktif.
+   - Tidak ada endpoint penghapusan permanen (`DELETE`) sesuai PRD 4 FR-09 dan Aturan Bisnis 12 (data historis terjaga). Pengelolaan status dilakukan via `PATCH /api/admin/jenis-surat/{id}/aktif`.
 3. **Format Respons API Seragam (PRD Bagian 9):**
    - Sukses: `{ "message": "...", "data": { ... } }`
    - Gagal: `{ "message": "...", "errors": { ... } }`
-   - Dikonfigurasi di `bootstrap/app.php` sehingga seluruh exception `/api/*` (401 unauthenticated, 403 forbidden, 404 not found, 422 validation) selalu mengembalikan format JSON seragam berbahasa Indonesia sekalipun client tidak menyertakan header `Accept: application/json`.
-4. **Penyimpanan Dokumen:**
-   - Menggunakan private storage Laravel (`storage/app/private`), diakses via controller terotorisasi.
-5. **Keamanan Kredensial:**
-   - Password rahasia tidak pernah dicatat di Git, log, maupun dokumentasi markdown. Template `.env.example` hanya berisi variabel kosong.
+   - Menggunakan `JenisSuratResource` untuk standarisasi transformasi data.
 
 ---
 
-## Laporan Pelaksanaan Checkpoint 4 (CP-4)
+## Laporan Pelaksanaan Checkpoint 5 (CP-5)
 
 ### 1. Tujuan
-1. Membangun endpoint autentikasi API:
-   - `POST /api/register` (FR-01: validasi input, hash password, role otomatis `warga`).
-   - `POST /api/login` (FR-02: kredensial salah return 401; kredensial benar return 200, Bearer token Sanctum, dan data user termasuk role).
-   - `POST /api/logout` (FR-02: menghapus personal access token yang sedang aktif).
-2. Membangun middleware otorisasi berbasis role (`role`) yang menolak pengguna dengan kode 403 jika role tidak sesuai, dan menyediakan route pengujian `GET /api/admin/ping`.
-3. Memastikan seluruh endpoint `/api/*` mengembalikan respons JSON seragam (termasuk 401, 403, 404, dan 422) tanpa bergantung pada header `Accept: application/json`.
-4. Mengisolasi lingkungan pengujian otomatis ke database khusus `kelurahan_digital_test` tanpa menyentuh atau menghapus data di `kelurahan_digital`.
-5. Menulis dan menjalankan Feature Test untuk Skenario 1, 2, 3, 19, dan 21 serta tes pencegahan eskalasi role admin saat registrasi.
-6. Membuat satu commit Git lokal dan memperbarui dokumentasi progress.
+1. Membangun endpoint publik modul jenis surat:
+   - `GET /api/jenis-surat` (FR-03: hanya menampilkan jenis surat yang aktif).
+   - `GET /api/jenis-surat/{id}` (FR-03: menampilkan detail surat aktif; jika nonaktif atau tidak ditemukan return 404 JSON).
+2. Membangun endpoint admin modul jenis surat (dilindungi middleware `auth:sanctum` dan `role:admin`):
+   - `GET /api/admin/jenis-surat` (FR-09: menampilkan semua surat termasuk nonaktif).
+   - `POST /api/admin/jenis-surat` (FR-09: menambah jenis surat, default `aktif = true`).
+   - `PUT/PATCH /api/admin/jenis-surat/{id}` (FR-09: memperbarui data jenis surat).
+   - `PATCH /api/admin/jenis-surat/{id}/aktif` (FR-09: mengaktifkan / menonaktifkan status surat).
+   - Menjamin **tidak ada endpoint delete permanen** demi integritas data historis.
+3. Menyusun Form Request validasi (`StoreJenisSuratRequest`, `UpdateJenisSuratRequest`, `UpdateStatusJenisSuratRequest`).
+4. Menyusun `JenisSuratResource` untuk konsistensi struktur respons API.
+5. Menulis dan menjalankan Feature Test untuk Skenario 4 dan 14, serta uji otorisasi (403, 401), validasi (422), dan filter aktif/nonaktif.
+6. Melakukan uji asap read-only langsung pada server aplikasi terhadap database `kelurahan_digital`.
 
-### 2. Pemeriksaan Awal & Keamanan Database Pengujian
-- Database utama `kelurahan_digital` telah terisi data awal dari CP-3 (2 user, 3 jenis surat).
-- Untuk memenuhi protokol keamanan database, database terpisah `kelurahan_digital_test` dibuat di MySQL lokal.
-- File konfigurasi `phpunit.xml` dan `.env.testing` dikonfigurasi secara eksplisit agar seluruh runner pengujian terarah ke `kelurahan_digital_test`.
-- Base test class `tests/TestCase.php` dipasangi assertion proteksi yang akan langsung melempar Exception jika mendeteksi koneksi mengarah ke `kelurahan_digital`.
-
-#### Konfigurasi `phpunit.xml` (Bagian PHP Environment):
-```xml
-    <php>
-        <env name="APP_ENV" value="testing"/>
-        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
-        <env name="BCRYPT_ROUNDS" value="4"/>
-        <env name="BROADCAST_CONNECTION" value="null"/>
-        <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="mysql"/>
-        <env name="DB_HOST" value="127.0.0.1"/>
-        <env name="DB_PORT" value="3306"/>
-        <env name="DB_DATABASE" value="kelurahan_digital_test"/>
-        <env name="DB_USERNAME" value="root"/>
-        <env name="DB_PASSWORD" value=""/>
-        <env name="MAIL_MAILER" value="array"/>
-        <env name="QUEUE_CONNECTION" value="sync"/>
-        <env name="SESSION_DRIVER" value="array"/>
-        <env name="PULSE_ENABLED" value="false"/>
-        <env name="TELESCOPE_ENABLED" value="false"/>
-        <env name="NIGHTWATCH_ENABLED" value="false"/>
-    </php>
-```
-*Konfirmasi: `kelurahan_digital` sama sekali tidak dirujuk pada `phpunit.xml` maupun `.env.testing`.*
+### 2. Pemeriksaan Awal
+- Database `kelurahan_digital` telah memiliki tabel `jenis_surat` berisi 3 data awal hasil seeder CP-3.
+- Skema tabel telah mendukung `id_jenis_surat`, `nama_surat`, `deskripsi`, `persyaratan`, `aktif`, dan timestamps. Tidak diperlukan migrasi baru.
 
 ### 3. Perubahan yang Dilakukan
 1. **Form Requests:**
-   - [`RegisterRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/RegisterRequest.php): validasi `nama` (max 100), `email` (valid, max 150, unique `users`), `password` (min 8, confirmed). Pesan kesalahan dalam Bahasa Indonesia.
-   - [`LoginRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/LoginRequest.php): validasi `email` dan `password`.
-2. **Controller Autentikasi:**
-   - [`AuthController.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Controllers/AuthController.php):
-     - `register`: memaksa `role = 'warga'`, mengembalikan 201 Created dengan data user.
-     - `login`: memverifikasi hash password, mengembalikan 401 jika salah (`Email atau password salah.`), mengembalikan token Sanctum dan user jika benar.
-     - `logout`: menghapus token aktif (`currentAccessToken()->delete()`).
-3. **Role Middleware:**
-   - [`EnsureUserRole.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Middleware/EnsureUserRole.php): memeriksa role user yang terautentikasi. Mengembalikan 403 Forbidden dengan pesan jelas jika role tidak cocok.
-   - Didaftarkan dengan alias `role` di [`bootstrap/app.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/bootstrap/app.php).
-4. **Pengaturan Global JSON & Exception Handling:**
-   - Di `bootstrap/app.php`: `redirectGuestsTo` diatur mengembalikan `null` untuk request `/api/*` (mencegah error redirect ke HTML `route('login')`).
-   - Handler exception untuk 401, 403, 404, dan 422 diseragamkan ke format JSON standar PRD Bagian 9.
-5. **Rute API:**
-   - [`routes/api.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/routes/api.php): mendaftarkan `/register`, `/login` (bernama `login`), `/logout` (middleware `auth:sanctum`), dan `/admin/ping` (middleware `['auth:sanctum', 'role:admin']`).
-6. **Feature Test Suite:**
-   - [`AuthTest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/tests/Feature/AuthTest.php): mencakup 9 skenario uji autentikasi dan otorisasi.
+   - [`StoreJenisSuratRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/StoreJenisSuratRequest.php): validasi `nama_surat` (required, max 150), `persyaratan` (required), `deskripsi` (nullable), `aktif` (nullable boolean).
+   - [`UpdateJenisSuratRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/UpdateJenisSuratRequest.php): validasi pembaruan surat.
+   - [`UpdateStatusJenisSuratRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/UpdateStatusJenisSuratRequest.php): validasi `aktif` (required boolean).
+2. **API Resource:**
+   - [`JenisSuratResource.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Resources/JenisSuratResource.php): memetakan `id_jenis_surat`, `nama_surat`, `deskripsi`, `persyaratan`, `aktif` (boolean), dan timestamps.
+3. **Controller:**
+   - [`JenisSuratController.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Controllers/JenisSuratController.php):
+     - `index`: filter `where('aktif', true)`.
+     - `show`: query surat aktif; return 404 jika nonaktif/tidak ada.
+     - `adminIndex`: mengambil semua data surat.
+     - `store`: membuat jenis surat baru (default aktif = true).
+     - `update`: memperbarui atribut jenis surat.
+     - `updateStatus`: memperbarui kolom `aktif`.
+4. **Routing:**
+   - [`routes/api.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/routes/api.php): mendaftarkan rute publik dan admin untuk `JenisSuratController`.
+5. **Feature Test Suite:**
+   - [`JenisSuratTest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/tests/Feature/JenisSuratTest.php): 11 skenario pengujian komprehensif.
 
 ---
 
 ### 4. Pengujian & Hasil Nyata
 
-#### A. Eksekusi Feature Test (`vendor/bin/phpunit --testdox` / `php artisan test`)
-Perintah pengujian dijalankan pada lingkungan terisolasi `kelurahan_digital_test`:
+#### A. Eksekusi Feature Test Otomatis (`vendor/bin/phpunit --testdox`)
 ```text
 PHPUnit 12.5.40 by Sebastian Bergmann and contributors.
 Runtime:       PHP 8.3.25
@@ -137,48 +110,85 @@ Example (Tests\Feature\Example)
 Example (Tests\Unit\Example)
  ✔ That true is true
 
-OK (11 tests, 43 assertions)
-```
-- **Total Pengujian:** 11 passed (100% lulus, 0 gagal).
-- **Total Assertion:** 43 passed.
+Jenis Surat (Tests\Feature\JenisSurat)
+ ✔ Publik hanya melihat jenis surat aktif
+ ✔ Publik dapat melihat detail jenis surat aktif
+ ✔ Detail jenis surat nonaktif mengembalikan 404
+ ✔ Detail jenis surat tidak ditemukan mengembalikan 404
+ ✔ Admin dapat menambah jenis surat baru
+ ✔ Admin dapat mengubah jenis surat
+ ✔ Admin dapat mengubah status aktif nonaktif jenis surat
+ ✔ Admin melihat semua jenis surat termasuk nonaktif
+ ✔ Warga ditolak 403 saat mengakses endpoint admin jenis surat
+ ✔ Akses tanpa token ditolak 401 saat membuka endpoint admin jenis surat
+ ✔ Validasi gagal 422 saat menambah jenis surat
 
-#### B. Pemetaan Skenario PRD yang Terverifikasi
-| No PRD | Deskripsi Skenario | Hasil Aktual | Status |
-|---|---|---|:---:|
-| **1** | Warga mendaftar dengan data valid | Akun dibuat, role `warga`, HTTP 201 | **Lulus** |
-| **2** | Daftar dengan email duplikat | Ditolak HTTP 422 dengan pesan validasi email | **Lulus** |
-| **Extra**| Input `role=admin` saat registrasi warga | Input diabaikan, role di DB tetap `warga` | **Lulus** |
-| **3a** | Login dengan kredensial benar | HTTP 200, token Bearer Sanctum & data role dikembalikan | **Lulus** |
-| **3b** | Login dengan password salah | Ditolak HTTP 401 dengan pesan "Email atau password salah." | **Lulus** |
-| **Auth** | Logout dengan token Bearer | HTTP 200, token aktif terhapus dari tabel personal_access_tokens | **Lulus** |
-| **19** | Warga mengakses endpoint `/api/admin/ping` | Ditolak HTTP 403 Forbidden | **Lulus** |
-| **Auth** | Admin mengakses endpoint `/api/admin/ping` | Diterima HTTP 200 OK | **Lulus** |
-| **21** | Akses API tanpa token (termasuk tanpa header Accept JSON) | Ditolak HTTP 401 Unauthenticated & tetap format JSON | **Lulus** |
-
-#### C. Verifikasi Keutuhan Database Utama `kelurahan_digital`
-Setelah seluruh tes otomatis selesai dijalankan:
-```sql
-SELECT 'users' AS tabel, COUNT(*) AS total_baris FROM users
-UNION ALL SELECT 'jenis_surat', COUNT(*) FROM jenis_surat
-UNION ALL SELECT 'pengajuan', COUNT(*) FROM pengajuan
-UNION ALL SELECT 'dokumen', COUNT(*) FROM dokumen;
+OK (22 tests, 83 assertions)
 ```
-Hasil pemeriksaan nyata:
-- `users`: **2 baris** (akun demo admin dan warga tetap utuh).
-- `jenis_surat`: **3 baris** (data seeder tetap utuh).
-- `pengajuan`: **0 baris**.
-- `dokumen`: **0 baris**.
-*Data pada database `kelurahan_digital` terbukti tidak tersentuh atau terhapus oleh runner pengujian.*
+- **Total Pengujian Keseluruhan:** 22 passed (100% lulus, 0 gagal).
+- **Total Asersi:** 83 assertions passed.
+
+#### B. Uji Asap Read-Only pada Server Asli (`kelurahan_digital`)
+Server Laravel dijalankan via `php artisan serve --port=8000`, kemudian endpoint publik dipanggil:
+
+* **Perintah:**
+  ```powershell
+  Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/jenis-surat" -Method Get | ConvertTo-Json -Depth 5
+  ```
+* **Hasil Output:**
+  ```json
+  {
+      "message": "Daftar jenis surat aktif berhasil diambil.",
+      "data": [
+          {
+              "id_jenis_surat": 1,
+              "nama_surat": "Surat Keterangan Domisili",
+              "deskripsi": "Surat keterangan tempat tinggal / domisili warga di wilayah kelurahan.",
+              "persyaratan": "1. Foto KTP atau Kartu Keluarga (KK)\n2. Surat Pengantar RT/RW",
+              "aktif": true,
+              "created_at": "2026-10-23T11:14:41.000000Z",
+              "updated_at": "2026-10-23T11:14:41.000000Z"
+          },
+          {
+              "id_jenis_surat": 2,
+              "nama_surat": "Surat Keterangan Tidak Mampu",
+              "deskripsi": "Surat keterangan untuk keperluan bantuan sosial, beasiswa, atau jaminan kesehatan warga prasejahtera.",
+              "persyaratan": "1. Foto KTP dan Kartu Keluarga (KK)\n2. Surat Pengantar RT/RW\n3. Foto rumah / tempat tinggal",
+              "aktif": true,
+              "created_at": "2026-10-23T11:14:41.000000Z",
+              "updated_at": "2026-10-23T11:14:41.000000Z"
+          },
+          {
+              "id_jenis_surat": 3,
+              "nama_surat": "Surat Pengantar KTP",
+              "deskripsi": "Surat pengantar untuk penerbitan baru atau perpanjangan KTP elektronik.",
+              "persyaratan": "1. Foto Kartu Keluarga (KK)\n2. Surat Pengantar RT/RW\n3. Surat Kehilangan dari Kepolisian (jika KTP hilang)",
+              "aktif": true,
+              "created_at": "2026-10-23T11:14:41.000000Z",
+              "updated_at": "2026-10-23T11:14:41.000000Z"
+          }
+      ]
+  }
+  ```
+* **Hasil:** Tepat menampilkan 3 data jenis surat hasil seeder.
+
+#### C. Verifikasi Keutuhan Data `kelurahan_digital`
+Setelah uji asap selesai, verifikasi SQL dilakukan untuk memastikan tidak ada data yang termodifikasi:
+- `users`: **2 baris**
+- `jenis_surat`: **3 baris**
+- `pengajuan`: **0 baris**
+- `dokumen`: **0 baris**
+*Data pada database `kelurahan_digital` terbukti 100% utuh dan tidak berubah.*
 
 ---
 
 ### 5. Hasil
-Modul Autentikasi API (Register, Login, Logout, dan Role Middleware) telah selesai diimplementasikan, berfungsi sesuai spesifikasi PRD, lolos seluruh pengujian otomatis dengan 43 assertion, dan diisolasi dengan aman dari database utama.
+Modul Jenis Surat untuk publik dan admin telah selesai diimplementasikan, seluruh skenario uji (PRD 4, 14, serta aturan nonaktif/otorisasi/validasi) telah lulus, dan uji asap pada server asli berhasil menampilkan data seeder secara read-only.
 
 ---
 
 ### 6. Status
-**SELESAI (CP-4)**. Berhenti dan menunggu peninjauan dari pengguna.
+**SELESAI (CP-5)**. Berhenti dan menunggu peninjauan dari pengguna.
 
 ---
 
@@ -187,17 +197,25 @@ Tidak ada kendala teknis.
 
 ---
 
-### 8. Rekomendasi Langkah Berikutnya (CP-5)
-Setelah pengguna meninjau dan memberikan persetujuan untuk CP-5:
-1. Membuat `JenisSuratController` untuk menangani:
-   - `GET /api/jenis-surat` (FR-03: publik, hanya jenis surat aktif).
-   - `GET /api/jenis-surat/{id}` (FR-03: publik, detail jenis surat aktif).
-   - `GET /api/admin/jenis-surat` (FR-09: admin, semua jenis surat termasuk nonaktif).
-   - `POST /api/admin/jenis-surat` (FR-09: admin, tambah jenis surat baru).
-   - `PUT/PATCH /api/admin/jenis-surat/{id}` (FR-09: admin, ubah jenis surat).
-   - `PATCH /api/admin/jenis-surat/{id}/aktif` (FR-09: admin, aktifkan/nonaktifkan status surat).
-2. Memastikan tidak ada fitur hapus permanen (`DELETE`) pada jenis surat sesuai PRD 4 FR-09 dan Aturan Bisnis 12.
-3. Menulis Feature Test untuk Skenario 4, 14, dan 15.
+### 8. Rekomendasi Langkah Berikutnya (CP-6)
+Setelah pengguna meninjau dan memberikan persetujuan untuk CP-6:
+1. Membangun modul Pengajuan Surat (`PengajuanController`):
+   - `GET /api/pengajuan` (FR-07: Warga melihat pengajuannya sendiri, Admin melihat semua pengajuan dengan opsi filter `?status=`).
+   - `POST /api/pengajuan` (FR-04: Warga mengajukan surat aktif, status otomatis `Menunggu`, `id_user` dari token, `tanggal_pengajuan` waktu sekarang, jenis surat nonaktif ditolak 422).
+   - `GET /api/pengajuan/{id}` (FR-07: detail pengajuan; warga lain ditolak 403).
+   - `PATCH /api/admin/pengajuan/{id}/status` (FR-08: Admin mengubah status ke `Diproses`, `Disetujui`, atau `Ditolak`. Penolakan wajib catatan. Status final tidak bisa diubah).
+   - `GET /api/admin/ringkasan` (FR-08 / Ringkasan jumlah pengajuan per status).
+2. Menulis Feature Test untuk Skenario 5, 8, 9, 10, 11, 12, 13, 15, dan 20.
+
+---
+
+## Arsip: Laporan Pelaksanaan Checkpoint 4 (CP-4)
+
+### 1. Tujuan
+Penyusunan modul autentikasi (Register, Login, Logout), role middleware, exception handling seragam JSON, isolasi database pengujian, dan Feature Test Skenario 1, 2, 3, 19, 21.
+
+### 2. Hasil & Status CP-4
+CP-4 dinyatakan **SELESAI** pada 2026-10-23.
 
 ---
 
