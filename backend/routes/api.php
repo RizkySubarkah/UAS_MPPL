@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\JenisSuratController;
 use App\Http\Controllers\PengajuanController;
 use Illuminate\Http\Request;
@@ -30,6 +31,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/pengajuan', [PengajuanController::class, 'index']);
     Route::post('/pengajuan', [PengajuanController::class, 'store']);
     Route::get('/pengajuan/{id}', [PengajuanController::class, 'show']);
+
+    // FR-05 & FR-06: Dokumen Persyaratan (Upload, List, Download)
+    Route::post('/pengajuan/{id}/dokumen', [DokumenController::class, 'store']);
+    Route::get('/pengajuan/{id}/dokumen', [DokumenController::class, 'index']);
+    Route::get('/dokumen/{id}', [DokumenController::class, 'show']);
 
     // Admin Routes
     Route::middleware('role:admin')->prefix('admin')->group(function () {

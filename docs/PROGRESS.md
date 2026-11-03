@@ -1,8 +1,8 @@
 # Progress Log - Sistem Pelayanan Administrasi Digital Kelurahan
 
 **Dokumen Acuan:** `PRD.md` (Versi 2.0)  
-**Terakhir Diperbarui:** 23 Oktober 2026  
-**Status Keseluruhan:** CP-6 Selesai (Menunggu Tinjauan Pengguna)
+**Terakhir Diperbarui:** 3 November 2026  
+**Status Keseluruhan:** CP-7 Selesai (Menunggu Tinjauan Pengguna)
 
 ---
 
@@ -16,7 +16,7 @@
 | **CP-4** | Auth API (Register, Login, Logout, Role Middleware) | **SELESAI** | 2026-10-23 | Skenario 1, 2, 3, 19, 21 + enforce warga lulus (11 test, 43 assertion) |
 | **CP-5** | Modul Jenis Surat (Publik & Admin) | **SELESAI** | 2026-10-23 | Skenario 4 & 14, CRUD Admin tanpa delete, uji asap server asli (22 test, 83 assertion) |
 | **CP-6** | Modul Pengajuan, Status & Otorisasi Pemilik | **SELESAI** | 2026-10-23 | Skenario 5, 8-13, 15, 20 + Ringkasan Admin, uji asap demo account (39 test, 128 assertion) |
-| **CP-7** | Modul Upload & Download Dokumen Privat | Menunggu | - | Skenario 6, 7, 22 |
+| **CP-7** | Modul Upload & Download Dokumen Privat | **SELESAI** | 2026-11-03 | Skenario 6, 7, 22 + storage privat, kuota 5, tanpa storage:link (54 test, 181 assertion) |
 | **CP-8** | Backend Feature Test lengkap & Dokumentasi API | Menunggu | - | - |
 | **CP-9** | Setup Flutter di `mobile/`, Auth, Token Storage, Base URL | Menunggu | - | - |
 | **CP-10** | Layar Warga (Mobile) | Menunggu | - | - |
@@ -46,7 +46,130 @@
 
 ---
 
-## Laporan Pelaksanaan Checkpoint 6 (CP-6)
+## Laporan Pelaksanaan Checkpoint 7 (CP-7)
+
+### 1. Tujuan
+1. Membangun endpoint upload dokumen:
+   - `POST /api/pengajuan/{id}/dokumen` (FR-05: hanya Warga pemilik pengajuan; Admin dan Warga lain 403; id tidak ditemukan 404; validasi mimes `pdf,jpg,jpeg,png` dan max 2 MB; hanya saat status `Menunggu` atau `Diproses`; maksimal 5 dokumen per pengajuan).
+2. Membangun sistem penyimpanan dokumen privat:
+   - File disimpan di `storage/app/private` (disk `local`) dengan nama file acak di subfolder per pengajuan (`dokumen/{id_pengajuan}`).
+   - Kolom `file` menyimpan path relatif; `nama_dokumen` menyimpan label dokumen.
+   - Tanpa `storage:link` dan tanpa file di `public/`.
+   - Rollback file fisik jika transaksi DB gagal (mencegah file yatim).
+3. Membangun endpoint daftar dokumen:
+   - `GET /api/pengajuan/{id}/dokumen` (FR-05 & FR-07: hanya pemilik pengajuan atau Admin; Warga lain 403).
+4. Membangun endpoint unduh dokumen privat:
+   - `GET /api/dokumen/{id}` (FR-06: otorisasi via `DokumenPolicy`; hanya pemilik atau Admin; Warga lain 403; tanpa token 401; dokumen/file fisik tidak ada 404 JSON).
+5. Menyembunyikan path internal (`dokumen.file`) dari seluruh respons API dan menggantikannya dengan `url_unduh` (`/api/dokumen/{id}`).
+6. Menulis dan menjalankan Feature Test komprehensif (Skenario 6, 7, 22 dan variasi negatif/otorisasi) dengan `Storage::fake`.
+7. Melakukan verifikasi read-only terhadap limit upload PHP, akses publik `/storage/dokumen` (404), dan integritas DB `kelurahan_digital`.
+
+### 2. Pemeriksaan Awal
+- `upload_max_filesize` dan `post_max_size` PHP terkonfigurasi 2G (jauh di atas batas 2 MB, aman dari limitasi engine).
+- Endpoint publik `/storage/dokumen` merespons 404 Not Found (storage privat aman, tanpa symlink publik).
+- Database utama `kelurahan_digital` terjaga dengan 0 baris `pengajuan` dan 0 baris `dokumen`.
+
+### 3. Perubahan yang Dilakukan
+1. **Form Request:**
+   - [`UploadDokumenRequest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Requests/UploadDokumenRequest.php): validasi `nama_dokumen` (required, maks 150) dan `file` (required, mimes:pdf,jpg,jpeg,png, max:2048 KB).
+2. **Policy Otorisasi:**
+   - [`DokumenPolicy.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Policies/DokumenPolicy.php): otorisasi akses unduh dokumen untuk Admin atau pemilik pengajuan.
+3. **API Resources:**
+   - [`DokumenResource.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Resources/DokumenResource.php): memetakan `id_dokumen`, `id_pengajuan`, `nama_dokumen`, `url_unduh`, dan `created_at` tanpa membocorkan path fisik internal.
+4. **Controller:**
+   - [`DokumenController.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/app/Http/Controllers/DokumenController.php):
+     - `store`: upload multipart, enkapsulasi DB transaction + rollback file jika gagal, validasi kuota 5 dan status pengajuan.
+     - `index`: daftar dokumen berotorisasi via policy `PengajuanPolicy`.
+     - `show`: streaming download file privat via policy `DokumenPolicy` dan respon 404 JSON jika file fisik hilang.
+5. **Konfigurasi Filesystem:**
+   - [`backend/config/filesystems.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/config/filesystems.php): menonaktifkan serving publik (`'serve' => false`) pada disk local private.
+6. **Feature Test Suite:**
+   - [`DokumenTest.php`](file:///c:/Kuliah/SMT%205/MANAJEMEN%20PROYEK%20PERANGKAT%20LUNAK/UAS/backend/tests/Feature/DokumenTest.php): 15 skenario pengujian komprehensif dengan `Storage::fake`.
+
+---
+
+### 4. Pengujian & Hasil Nyata
+
+#### A. Eksekusi Feature Test Otomatis (`vendor/bin/phpunit --testdox`)
+```text
+PHPUnit 12.5.40 by Sebastian Bergmann and contributors.
+Runtime:       PHP 8.3.25
+Configuration: C:\Kuliah\SMT 5\MANAJEMEN PROYEK PERANGKAT LUNAK\UAS\backend\phpunit.xml
+
+Dokumen (Tests\Feature\Dokumen)
+ ✔ Warga dapat mengunggah dokumen valid
+ ✔ Upload file tipe tidak valid ditolak 422
+ ✔ Upload file lebih dari 2mb ditolak 422
+ ✔ Upload dengan nama dokumen kosong ditolak 422
+ ✔ Warga upload ke pengajuan warga lain ditolak 403
+ ✔ Admin mencoba upload dokumen ditolak 403
+ ✔ Upload saat status final ditolak 422
+ ✔ Upload dokumen ke enam ditolak 422
+ ✔ Mengunduh dokumen tanpa token ditolak 401
+ ✔ Warga lain mengunduh dokumen ditolak 403
+ ✔ Pemilik dan admin dapat mengunduh dokumen
+ ✔ Mengunduh dokumen dengan file fisik hilang mengembalikan 404
+ ✔ Detail pengajuan menampilkan dokumen tanpa bocor path
+ ✔ Daftar dokumen pengajuan dapat diambil oleh pemilik
+ ✔ Warga lain ditolak 403 melihat daftar dokumen pengajuan
+
+OK (54 tests, 181 assertions)
+```
+- **Total Pengujian Keseluruhan:** 54 pengujian (100% lulus, 0 gagal).
+- **Total Asersi:** 181 assertions passed.
+
+#### B. Pemetaan Skenario PRD yang Terverifikasi di CP-7
+| No PRD | Deskripsi Skenario | Hasil Aktual | Status |
+|---|---|---|:---:|
+| **6** | Warga upload dokumen valid | Tersimpan di private storage nama acak, tercatat di DB | **Lulus** |
+| **7** | Upload file tipe/ukuran tidak valid (.txt, .exe, >2 MB) | Ditolak HTTP 422 dengan pesan jelas | **Lulus** |
+| **22** | Unduh file tanpa token / bukan pemilik | Tanpa token 401, bukan pemilik 403 | **Lulus** |
+| **Auth** | Unduh file oleh pemilik dan Admin | Diterima HTTP 200 via streaming response | **Lulus** |
+| **Sec** | Path internal dokumen (`dokumen.file`) | Disembunyikan, diganti `url_unduh` di seluruh respons API | **Lulus** |
+| **Sec** | Upload ke pengajuan orang lain / oleh Admin | Ditolak HTTP 403 Forbidden | **Lulus** |
+| **Biz** | Upload saat status pengajuan sudah final | Ditolak HTTP 422 | **Lulus** |
+| **Biz** | Batas maksimal 5 dokumen per pengajuan | Dokumen ke-6 ditolak HTTP 422 | **Lulus** |
+| **Fail** | Dokumen ada di DB tapi file fisik hilang | Ditolak HTTP 404 JSON | **Lulus** |
+
+#### C. Verifikasi Keutuhan Database Utama `kelurahan_digital`
+```sql
+SELECT 'users' AS tabel, COUNT(*) AS total_baris FROM users
+UNION ALL SELECT 'jenis_surat', COUNT(*) FROM jenis_surat
+UNION ALL SELECT 'pengajuan', COUNT(*) FROM pengajuan
+UNION ALL SELECT 'dokumen', COUNT(*) FROM dokumen;
+```
+- `users`: **2 baris**
+- `jenis_surat`: **3 baris**
+- `pengajuan`: **0 baris**
+- `dokumen`: **0 baris**
+*Database utama terkonfirmasi 100% bersih tanpa data pengujian atau file fisik asing.*
+
+---
+
+### 5. Hasil
+Modul Upload dan Unduh Dokumen Privat telah selesai diimplementasikan sesuai FR-05, FR-06, dan skenario pengujian PRD dengan proteksi storage privat, nama file acak, dan otorisasi policy.
+
+---
+
+### 6. Status
+**SELESAI (CP-7)**. Berhenti dan menunggu peninjauan dari pengguna.
+
+---
+
+### 7. Masalah Tersisa
+Tidak ada kendala teknis.
+
+---
+
+### 8. Rekomendasi Langkah Berikutnya (CP-8)
+Setelah pengguna meninjau dan memberikan persetujuan untuk CP-8:
+1. Menyusun dokumentasi spesifikasi REST API backend lengkap di `docs/API_DOCUMENTATION.md` atau `docs/API.md`.
+2. Menjalankan peninjauan menyeluruh terhadap seluruh Feature Test backend (Auth, Jenis Surat, Pengajuan, Dokumen).
+3. Memastikan seluruh backend siap 100% untuk diintegrasikan dengan aplikasi Flutter di CP-9.
+
+---
+
+## Arsip: Laporan Pelaksanaan Checkpoint 6 (CP-6)
 
 ### 1. Tujuan
 1. Membangun endpoint pengajuan surat:

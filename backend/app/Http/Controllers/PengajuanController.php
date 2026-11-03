@@ -91,7 +91,7 @@ class PengajuanController extends Controller
 
         $user = $request->user();
 
-        if ($user->role !== 'admin' && (int) $pengajuan->id_user !== (int) $user->id_user) {
+        if ($request->user()->cannot('view', $pengajuan)) {
             return response()->json([
                 'message' => 'Akses ditolak. Anda tidak memiliki izin untuk melihat pengajuan ini.',
             ], 403);

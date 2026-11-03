@@ -18,9 +18,8 @@ class DokumenResource extends JsonResource
             'id_dokumen' => $this->id_dokumen,
             'id_pengajuan' => $this->id_pengajuan,
             'nama_dokumen' => $this->nama_dokumen,
-            'file' => $this->file,
+            'url_unduh' => url("/api/dokumen/{$this->id_dokumen}"),
             'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
         ];
     }
 }
