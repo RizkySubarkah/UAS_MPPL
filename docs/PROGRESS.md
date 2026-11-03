@@ -2,7 +2,7 @@
 
 **Dokumen Acuan:** `PRD.md` (Versi 2.0)  
 **Terakhir Diperbarui:** 3 November 2026  
-**Status Keseluruhan:** CP-7 Selesai (Menunggu Tinjauan Pengguna)
+**Status Keseluruhan:** CP-8 Selesai (Melanjutkan ke CP-9)
 
 ---
 
@@ -17,7 +17,7 @@
 | **CP-5** | Modul Jenis Surat (Publik & Admin) | **SELESAI** | 2026-10-23 | Skenario 4 & 14, CRUD Admin tanpa delete, uji asap server asli (22 test, 83 assertion) |
 | **CP-6** | Modul Pengajuan, Status & Otorisasi Pemilik | **SELESAI** | 2026-10-23 | Skenario 5, 8-13, 15, 20 + Ringkasan Admin, uji asap demo account (39 test, 128 assertion) |
 | **CP-7** | Modul Upload & Download Dokumen Privat | **SELESAI** | 2026-11-03 | Skenario 6, 7, 22 + storage privat, kuota 5, tanpa storage:link (54 test, 181 assertion) |
-| **CP-8** | Backend Feature Test lengkap & Dokumentasi API | Menunggu | - | - |
+| **CP-8** | Backend Feature Test lengkap & Dokumentasi API | **SELESAI** | 2026-11-03 | Dokumentasi lengkap `docs/API.md`, `README.md`, 54 test lulus |
 | **CP-9** | Setup Flutter di `mobile/`, Auth, Token Storage, Base URL | Menunggu | - | - |
 | **CP-10** | Layar Warga (Mobile) | Menunggu | - | - |
 | **CP-11** | Layar Admin (Mobile) | Menunggu | - | - |
@@ -43,6 +43,19 @@
    - Menggunakan `PengajuanResource` dan `DokumenResource` untuk standarisasi transformasi data dan pencegahan N+1 query via eager loading (`jenisSurat`, `user`, `dokumen`).
 4. **Keamanan Kredensial:**
    - Password dan token rahasia tidak pernah ditampilkan secara penuh pada dokumentasi markdown, commit, maupun log.
+
+---
+
+## Laporan Pelaksanaan Checkpoint 8 (CP-8)
+
+### 1. Tujuan
+1. Menyusun dokumentasi spesifikasi REST API backend lengkap di [`docs/API.md`](docs/API.md) mencakup seluruh 18 endpoint (Autentikasi, Jenis Surat, Pengajuan, Dokumen, dan Admin) beserta skema permintaan, aturan otorisasi, dan contoh respons JSON.
+2. Menyusun panduan instalasi dan pengujian backend di root [`README.md`](README.md), termasuk instruksi `composer install`, `.env`, migrasi, seeder, server lokal, pengujian terisolasi, serta petunjuk akun demo tanpa menuliskan password rahasia.
+3. Memastikan seluruh 54 backend feature test lulus dan terdokumentasi.
+
+### 2. Hasil & Status
+- **Status:** **SELESAI (CP-8)** pada 2026-11-03.
+- Seluruh endpoint API backend telah terdokumentasi rapi tanpa perubahan kode backend.
 
 ---
 
