@@ -2,7 +2,7 @@
 
 **Dokumen Acuan:** `PRD.md` (Versi 2.0)  
 **Terakhir Diperbarui:** 3 November 2026  
-**Status Keseluruhan:** CP-8 Selesai (Melanjutkan ke CP-9)
+**Status Keseluruhan:** CP-9 Selesai (Menunggu Tinjauan Pengguna)
 
 ---
 
@@ -18,7 +18,7 @@
 | **CP-6** | Modul Pengajuan, Status & Otorisasi Pemilik | **SELESAI** | 2026-10-23 | Skenario 5, 8-13, 15, 20 + Ringkasan Admin, uji asap demo account (39 test, 128 assertion) |
 | **CP-7** | Modul Upload & Download Dokumen Privat | **SELESAI** | 2026-11-03 | Skenario 6, 7, 22 + storage privat, kuota 5, tanpa storage:link (54 test, 181 assertion) |
 | **CP-8** | Backend Feature Test lengkap & Dokumentasi API | **SELESAI** | 2026-11-03 | Dokumentasi lengkap `docs/API.md`, `README.md`, 54 test lulus |
-| **CP-9** | Setup Flutter di `mobile/`, Auth, Token Storage, Base URL | Menunggu | - | - |
+| **CP-9** | Setup Flutter di `mobile/`, Auth, Token Storage, Base URL | **SELESAI** | 2026-11-03 | Flutter project, Provider, HTTP, Auth flow, 401 redirect, widget test lulus |
 | **CP-10** | Layar Warga (Mobile) | Menunggu | - | - |
 | **CP-11** | Layar Admin (Mobile) | Menunggu | - | - |
 | **CP-12** | Integrasi End-to-End & Uji Skenario 1-22 | Menunggu | - | - |
@@ -43,6 +43,29 @@
    - Menggunakan `PengajuanResource` dan `DokumenResource` untuk standarisasi transformasi data dan pencegahan N+1 query via eager loading (`jenisSurat`, `user`, `dokumen`).
 4. **Keamanan Kredensial:**
    - Password dan token rahasia tidak pernah ditampilkan secara penuh pada dokumentasi markdown, commit, maupun log.
+
+---
+
+## Laporan Pelaksanaan Checkpoint 9 (CP-9)
+
+### 1. Tujuan
+1. Menginisialisasi proyek Flutter di folder `mobile/` dengan paket `kelurahan_digital` (platform Android).
+2. Memasang dependensi: `http`, `provider`, `shared_preferences`, dan `file_picker`.
+3. Mengonfigurasi `AndroidManifest.xml` dengan izin `android.permission.INTERNET` dan `android:usesCleartextTraffic="true"` untuk keperluan pengembangan lokal.
+4. Membangun struktur kode:
+   - `lib/config/app_config.dart` (Base URL terpusat `http://10.0.2.2:8000/api`).
+   - `lib/services/api_service.dart` (Klien HTTP dengan injeksi token Bearer dan auto-redirect saat 401).
+   - `lib/models/user_model.dart` (Model pengguna `id_user`, `nama`, `email`, `role`).
+   - `lib/providers/auth_provider.dart` (State management autentikasi, persistensi token & user di `SharedPreferences`).
+   - `lib/screens/` (`SplashScreen`, `LoginScreen`, `RegisterScreen`, `WargaHomeScreen`, `AdminDashboardScreen`).
+5. Menyediakan validasi form, indikator loading, pesan error berbahasa Indonesia, serta pengalihan halaman berdasarkan role.
+6. Menulis widget test untuk form login dan menjalankan analisis kode.
+
+### 2. Hasil & Pengujian
+- **`flutter analyze`:** `No issues found! (ran in 65.3s)`.
+- **`flutter test`:** 2 widget tests lulus (`All tests passed!`).
+- **Verifikasi Database Utama (`kelurahan_digital`):** `pengajuan` dan `dokumen` tetap 0 baris.
+- **Status:** **SELESAI (CP-9)** pada 2026-11-03.
 
 ---
 
