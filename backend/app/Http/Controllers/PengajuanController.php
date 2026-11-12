@@ -7,12 +7,17 @@ use App\Http\Requests\StorePengajuanRequest;
 use App\Http\Requests\UpdateStatusPengajuanRequest;
 use App\Http\Resources\PengajuanResource;
 use App\Models\Pengajuan;
+use App\Services\PengajuanStatusService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PengajuanController extends Controller
 {
+    public function __construct(
+        protected PengajuanStatusService $statusService,
+    ) {}
+
     /**
      * FR-07: Melihat daftar riwayat pengajuan.
      * Warga: hanya miliknya sendiri.
@@ -89,8 +94,6 @@ class PengajuanController extends Controller
             ], 404);
         }
 
-        $user = $request->user();
-
         if ($request->user()->cannot('view', $pengajuan)) {
             return response()->json([
                 'message' => 'Akses ditolak. Anda tidak memiliki izin untuk melihat pengajuan ini.',
@@ -105,7 +108,7 @@ class PengajuanController extends Controller
 
     /**
      * FR-08: Pemeriksaan dan Keputusan Admin (Ubah Status & Catatan).
-     * Menegakkan aturan transisi status dan finalitas status (PRD Bagian 7).
+     * Menegakkan aturan transisi status dan finalitas status melalui PengajuanStatusService.
      */
     public function updateStatus(UpdateStatusPengajuanRequest $request, string|int $id): JsonResponse
     {
@@ -117,42 +120,17 @@ class PengajuanController extends Controller
             ], 404);
         }
 
-        // Aturan 7: Disetujui dan Ditolak bersifat final
-        if (in_array($pengajuan->status, ['Disetujui', 'Ditolak'], true)) {
+        try {
+            $this->statusService->updateStatus($pengajuan, $request->status, $request->catatan);
+        } catch (ValidationException $e) {
+            $errors = $e->errors();
+            $firstMessage = collect($errors)->flatten()->first() ?? 'Data yang diberikan tidak valid.';
+
             return response()->json([
-                'message' => "Pengajuan dengan status '{$pengajuan->status}' bersifat final dan tidak dapat diubah lagi.",
+                'message' => $firstMessage,
+                'errors' => $errors,
             ], 422);
         }
-
-        // Aturan 7: Perpindahan yang diizinkan
-        $allowedTransitions = [
-            'Menunggu' => ['Diproses', 'Disetujui', 'Ditolak'],
-            'Diproses' => ['Disetujui', 'Ditolak'],
-        ];
-
-        if (! in_array($request->status, $allowedTransitions[$pengajuan->status] ?? [], true)) {
-            return response()->json([
-                'message' => "Perubahan status dari '{$pengajuan->status}' ke '{$request->status}' tidak diizinkan.",
-            ], 422);
-        }
-
-        // Aturan 8: Penolakan wajib disertai catatan
-        if ($request->status === 'Ditolak' && blank($request->catatan)) {
-            return response()->json([
-                'message' => 'Catatan penolakan wajib diisi jika status pengajuan Ditolak.',
-                'errors' => [
-                    'catatan' => ['Catatan penolakan wajib diisi jika status pengajuan Ditolak.'],
-                ],
-            ], 422);
-        }
-
-        // Simpan dalam satu operasi
-        DB::transaction(function () use ($pengajuan, $request) {
-            $pengajuan->update([
-                'status' => $request->status,
-                'catatan' => $request->catatan,
-            ]);
-        });
 
         return response()->json([
             'message' => 'Status pengajuan berhasil diperbarui.',
@@ -165,14 +143,7 @@ class PengajuanController extends Controller
      */
     public function ringkasan(): JsonResponse
     {
-        $counts = [
-            'Menunggu' => Pengajuan::where('status', 'Menunggu')->count(),
-            'Diproses' => Pengajuan::where('status', 'Diproses')->count(),
-            'Disetujui' => Pengajuan::where('status', 'Disetujui')->count(),
-            'Ditolak' => Pengajuan::where('status', 'Ditolak')->count(),
-        ];
-
-        $counts['total'] = array_sum($counts);
+        $counts = $this->statusService->getRingkasan();
 
         return response()->json([
             'message' => 'Ringkasan pengajuan berhasil diambil.',

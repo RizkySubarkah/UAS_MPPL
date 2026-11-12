@@ -18,9 +18,13 @@ class EnsureUserRole
         $user = $request->user();
 
         if (! $user || ! in_array($user->role, $roles, true)) {
-            return response()->json([
-                'message' => 'Akses ditolak. Anda tidak memiliki izin untuk mengakses resource ini.',
-            ], 403);
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Akses ditolak. Anda tidak memiliki izin untuk mengakses resource ini.',
+                ], 403);
+            }
+
+            abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk mengakses halaman ini.');
         }
 
         return $next($request);

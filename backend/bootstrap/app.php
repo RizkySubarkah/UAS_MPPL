@@ -19,12 +19,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Untuk semua request /api/*, jangan pernah me-redirect ke route HTML login saat belum terautentikasi
+        // Tamu pada web admin dialihkan ke /admin/login; API tetap mengembalikan null/JSON 401
         $middleware->redirectGuestsTo(function (Request $request) {
             if ($request->is('api/*')) {
                 return null;
             }
-            return null;
+            return '/admin/login';
         });
 
         $middleware->alias([
