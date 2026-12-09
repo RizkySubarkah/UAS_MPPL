@@ -79,8 +79,8 @@ class AdminWebPengajuanTest extends TestCase
         $response->assertSee('Surat Keterangan Domisili');
         $response->assertSee('Menunggu');
         $response->assertSee('Diproses');
-        $response->assertSee('bg-warning');
-        $response->assertSee('bg-info');
+        $response->assertSee('kd-badge--menunggu');
+        $response->assertSee('kd-badge--diproses');
 
         // Verifikasi urutan: pengajuan terbaru ($p2) muncul sebelum $p1
         $response->assertViewHas('pengajuanList', function ($list) use ($p1, $p2) {
@@ -261,8 +261,8 @@ class AdminWebPengajuanTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Keputusan Telah Final');
-        $response->assertDontSee('Simpan Perubahan Status');
-        $response->assertDontSee('<select name="status"', false);
+        $response->assertDontSee('Simpan keputusan');
+        $response->assertDontSee('name="status"', false);
 
         // Percobaan PATCH pada status final ditolak
         $responsePatch = $this->actingAs($this->adminUser, 'web')

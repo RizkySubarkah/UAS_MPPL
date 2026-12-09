@@ -145,14 +145,28 @@ class AdminWebAuthTest extends TestCase
     }
 
     /**
-     * Pengalihan halaman root (GET /) ke /admin/login.
+     * Halaman root (GET /) menampilkan beranda katalog publik (200) dengan tautan menuju login petugas.
      */
-    public function test_halaman_root_dialihkan_ke_admin_login(): void
+    public function test_halaman_root_menampilkan_beranda_katalog_publik(): void
     {
+        JenisSurat::create([
+            'nama_surat' => 'Surat Keterangan Usaha Aktif',
+            'persyaratan' => 'KTP dan SKU',
+            'aktif' => true,
+        ]);
+
+        JenisSurat::create([
+            'nama_surat' => 'Surat Arsip Nonaktif',
+            'persyaratan' => 'KTP',
+            'aktif' => false,
+        ]);
+
         $response = $this->get('/');
 
-        $response->assertStatus(302);
-        $response->assertRedirect('/admin/login');
+        $response->assertStatus(200);
+        $response->assertSee('Surat Keterangan Usaha Aktif');
+        $response->assertDontSee('Surat Arsip Nonaktif');
+        $response->assertSee('/admin/login');
     }
 
     /**
@@ -192,7 +206,27 @@ class AdminWebAuthTest extends TestCase
                 && $ringkasan['Ditolak'] === 0
                 && $ringkasan['total'] === 2;
         });
-        $response->assertSee('Dashboard Pelayanan');
-        $response->assertSee('Admin Pengujian Web');
+        $response->assertSee('Selamat datang, Admin Pengujian Web');
+        $response->assertSee('Alur pengajuan');
+        $response->assertDontSee('Data contoh');
+    }
+
+    /**
+     * Halaman login menampilkan teks sesuai panduan desain dan dashboard aman saat total 0.
+     */
+    public function test_tampilan_login_dan_dashboard_kosong_aman(): void
+    {
+        $loginRes = $this->get('/admin/login');
+        $loginRes->assertStatus(200);
+        $loginRes->assertSee('Masuk');
+        $loginRes->assertSee('Khusus petugas kelurahan.');
+        $loginRes->assertSee('Warga? Gunakan aplikasi Kelurahan Digital di HP.');
+        $loginRes->assertDontSee('panel admin', false);
+        $loginRes->assertDontSee('Panel Admin', false);
+
+        $dashRes = $this->actingAs($this->adminUser, 'web')->get('/admin');
+        $dashRes->assertStatus(200);
+        $dashRes->assertSee('Total 0 pengajuan');
+        $dashRes->assertSee('Belum ada pengajuan surat dari warga.');
     }
 }

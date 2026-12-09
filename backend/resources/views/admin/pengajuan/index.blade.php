@@ -1,103 +1,125 @@
 @extends('layouts.admin')
 
-@section('title', 'Daftar Pengajuan Surat - Pelayanan Digital Kelurahan')
+@section('title', 'Daftar Pengajuan - Kelurahan Digital')
 
 @section('content')
-<div class="row align-items-center mb-4">
-    <div class="col-md-7">
-        <h2 class="fw-bold mb-1">Pengajuan Surat Warga</h2>
-        <p class="text-muted mb-0">Kelola dan periksa seluruh permohonan surat administrasi warga.</p>
-    </div>
-    <div class="col-md-5 mt-3 mt-md-0">
-        <!-- Filter Status -->
-        <form action="{{ route('admin.pengajuan.index') }}" method="GET" class="d-flex gap-2 justify-content-md-end">
-            <select name="status" class="form-select w-auto">
-                <option value="">-- Semua Status --</option>
-                <option value="Menunggu" {{ $currentStatus === 'Menunggu' ? 'selected' : '' }}>Menunggu</option>
-                <option value="Diproses" {{ $currentStatus === 'Diproses' ? 'selected' : '' }}>Diproses</option>
-                <option value="Disetujui" {{ $currentStatus === 'Disetujui' ? 'selected' : '' }}>Disetujui</option>
-                <option value="Ditolak" {{ $currentStatus === 'Ditolak' ? 'selected' : '' }}>Ditolak</option>
-            </select>
-            <button type="submit" class="btn btn-outline-primary">Filter</button>
-            @if ($currentStatus)
-                <a href="{{ route('admin.pengajuan.index') }}" class="btn btn-outline-secondary">Reset</a>
-            @endif
-        </form>
+@php
+    $filterOptions = [
+        ['value' => null, 'label' => 'Semua'],
+        ['value' => 'Menunggu', 'label' => 'Menunggu'],
+        ['value' => 'Diproses', 'label' => 'Diproses'],
+        ['value' => 'Disetujui', 'label' => 'Disetujui'],
+        ['value' => 'Ditolak', 'label' => 'Ditolak'],
+    ];
+@endphp
+
+<!-- Header Halaman -->
+<div class="kd-page-head">
+    <div>
+        <div class="kd-eyebrow">Pengelolaan Permohonan</div>
+        <h1 class="kd-h1">Daftar Pengajuan Surat</h1>
+        <p class="kd-subtitle">Periksa dokumen persyaratan dan tetapkan keputusan status permohonan warga.</p>
     </div>
 </div>
 
-<div class="card shadow-sm border-0">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+<!-- Chip Filter Status -->
+<div class="kd-chips" role="navigation" aria-label="Filter status pengajuan">
+    @foreach ($filterOptions as $opt)
+        @php
+            $isActive = $opt['value'] === null ? empty($currentStatus) : $currentStatus === $opt['value'];
+            $url = $opt['value'] === null
+                ? route('admin.pengajuan.index')
+                : route('admin.pengajuan.index', ['status' => $opt['value']]);
+        @endphp
+        <a href="{{ $url }}" class="kd-chip {{ $isActive ? 'is-active' : '' }}">
+            <span>{{ $opt['label'] }}</span>
+        </a>
+    @endforeach
+</div>
+
+<!-- Tabel Pengajuan -->
+<section class="kd-card-table">
+    <div class="kd-card-table-head">
+        <h2 class="kd-h2">
+            {{ $currentStatus ? 'Pengajuan ' . $currentStatus : 'Semua Pengajuan' }}
+        </h2>
+        <span style="font-size: 13px; font-weight: 600; color: #4B6662;">
+            Total {{ $pengajuanList->total() }} permohonan
+        </span>
+    </div>
+
+    @if ($pengajuanList->isEmpty())
+        <div class="kd-empty">
+            <div class="kd-empty-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"></path>
+                </svg>
+            </div>
+            <p>Tidak ada pengajuan surat yang ditemukan.</p>
+            <span>Silakan ubah filter status atau tunggu permohonan baru dari warga.</span>
+            @if ($currentStatus)
+                <a href="{{ route('admin.pengajuan.index') }}" class="kd-btn kd-btn--secondary kd-btn--sm" style="margin-top: 6px;">
+                    Tampilkan semua pengajuan
+                </a>
+            @endif
+        </div>
+    @else
+        <div class="kd-table-wrap">
+            <table class="kd-table" aria-label="Daftar pengajuan surat warga">
+                <thead>
                     <tr>
-                        <th class="ps-3" style="width: 50px;">No.</th>
                         <th>Pemohon</th>
                         <th>Jenis Surat</th>
-                        <th>Tanggal Pengajuan</th>
+                        <th>Tanggal</th>
                         <th>Status</th>
-                        <th class="text-end pe-3" style="width: 120px;">Aksi</th>
+                        <th>Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse ($pengajuanList as $index => $pengajuan)
+                    @foreach ($pengajuanList as $pengajuan)
+                        @php
+                            $namaPemohon = $pengajuan->user?->nama ?? '-';
+                            $emailPemohon = $pengajuan->user?->email ?? '-';
+                            $inisial = $namaPemohon !== '-' ? mb_strtoupper(mb_substr($namaPemohon, 0, 1)) : '?';
+                        @endphp
                         <tr>
-                            <td class="ps-3 text-muted">
-                                {{ $pengajuanList->firstItem() + $index }}
+                            <td>
+                                <div class="kd-applicant">
+                                    <span class="kd-applicant-avatar">{{ $inisial }}</span>
+                                    <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+                                        <span style="font-weight: 700; color: #10302D;">{{ $namaPemohon }}</span>
+                                        <span style="font-size: 12px; color: #4B6662;">{{ $emailPemohon }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="color: #35524F; font-weight: 600;">
+                                {{ $pengajuan->jenisSurat?->nama_surat ?? '-' }}
+                            </td>
+                            <td style="color: #35524F;">
+                                {{ \Carbon\Carbon::parse($pengajuan->tanggal_pengajuan)->locale('id')->translatedFormat('d F Y H:i') }}
                             </td>
                             <td>
-                                <div class="fw-semibold">{{ $pengajuan->user?->nama ?? '-' }}</div>
-                                <small class="text-muted">{{ $pengajuan->user?->email ?? '-' }}</small>
+                                @include('partials.status-badge', ['status' => $pengajuan->status])
                             </td>
                             <td>
-                                <span class="fw-medium">{{ $pengajuan->jenisSurat?->nama_surat ?? '-' }}</span>
-                            </td>
-                            <td>
-                                <span>{{ \Carbon\Carbon::parse($pengajuan->tanggal_pengajuan)->locale('id')->translatedFormat('d F Y H:i') }}</span>
-                            </td>
-                            <td>
-                                @if ($pengajuan->status === 'Menunggu')
-                                    <span class="badge bg-warning text-dark px-2 py-1">Menunggu</span>
-                                @elseif ($pengajuan->status === 'Diproses')
-                                    <span class="badge bg-info text-white px-2 py-1">Diproses</span>
-                                @elseif ($pengajuan->status === 'Disetujui')
-                                    <span class="badge bg-success px-2 py-1">Disetujui</span>
-                                @elseif ($pengajuan->status === 'Ditolak')
-                                    <span class="badge bg-danger px-2 py-1">Ditolak</span>
-                                @else
-                                    <span class="badge bg-secondary px-2 py-1">{{ $pengajuan->status }}</span>
-                                @endif
-                            </td>
-                            <td class="text-end pe-3">
-                                <a href="{{ route('admin.pengajuan.show', $pengajuan->id_pengajuan) }}" class="btn btn-sm btn-outline-primary">
-                                    Detail &rarr;
+                                <a href="{{ route('admin.pengajuan.show', $pengajuan->id_pengajuan) }}" class="kd-btn kd-btn--primary kd-btn--sm">
+                                    Periksa
                                 </a>
                             </td>
                         </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="text-center py-5 text-muted">
-                                <p class="mb-1 fw-semibold">Tidak ada pengajuan surat yang ditemukan.</p>
-                                <small>Silakan ubah filter status atau tunggu permohonan baru dari warga.</small>
-                            </td>
-                        </tr>
-                    @endforelse
+                    @endforeach
                 </tbody>
             </table>
         </div>
-    </div>
-    @if ($pengajuanList->hasPages())
-        <div class="card-footer bg-white border-0 py-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <small class="text-muted">
-                    Menampilkan {{ $pengajuanList->firstItem() }} sampai {{ $pengajuanList->lastItem() }} dari total {{ $pengajuanList->total() }} permohonan
-                </small>
-                <div>
-                    {{ $pengajuanList->links() }}
-                </div>
+
+        @if ($pengajuanList->hasPages())
+            <div class="kd-pagination-bar">
+                <span style="font-size: 13px; color: #4B6662;">
+                    Menampilkan {{ $pengajuanList->firstItem() }} sampai {{ $pengajuanList->lastItem() }} dari {{ $pengajuanList->total() }} permohonan
+                </span>
+                {{ $pengajuanList->links('partials.pagination') }}
             </div>
-        </div>
+        @endif
     @endif
-</div>
+</section>
 @endsection

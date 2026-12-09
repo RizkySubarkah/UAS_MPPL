@@ -1,8 +1,8 @@
 # Progress Log - Sistem Pelayanan Administrasi Digital Kelurahan
 
-**Dokumen Acuan:** `PRD.md` (Versi 2.0)  
-**Terakhir Diperbarui:** 3 November 2026  
-**Status Keseluruhan:** CP-9 Selesai (Menunggu Tinjauan Pengguna)
+**Dokumen Acuan:** `PRD.md` (Versi 2.0) & `docs/PRD-ADDENDUM-ADMIN-WEB.md`  
+**Terakhir Diperbarui:** 9 Desember 2026  
+**Status Keseluruhan:** W-4 Selesai — Desain Web Admin & Beranda Publik diterapkan (`102` test backend dengan `502` assertions lulus, uji asap `php artisan serve` lulus)
 
 ---
 
@@ -19,10 +19,270 @@
 | **CP-7** | Modul Upload & Download Dokumen Privat | **SELESAI** | 2026-11-03 | Skenario 6, 7, 22 + storage privat, kuota 5, tanpa storage:link (54 test, 181 assertion) |
 | **CP-8** | Backend Feature Test lengkap & Dokumentasi API | **SELESAI** | 2026-11-03 | Dokumentasi lengkap `docs/API.md`, `README.md`, 54 test lulus |
 | **CP-9** | Setup Flutter di `mobile/`, Auth, Token Storage, Base URL | **SELESAI** | 2026-11-03 | Flutter project, Provider, HTTP, Auth flow, 401 redirect, widget test lulus |
-| **CP-10** | Layar Warga (Mobile) | Menunggu | - | - |
-| **CP-11** | Layar Admin (Mobile) | Menunggu | - | - |
-| **CP-12** | Integrasi End-to-End & Uji Skenario 1-22 | Menunggu | - | - |
+| **W-1** | Fondasi Web Admin (Service Status, Login Session, Layout Blade, Dashboard) | **SELESAI** | 2026-11-12 | Skenario 23-26, 32 lulus, service terpusat, 62 test lulus |
+| **W-2** | Pengelolaan Pengajuan & Dokumen Web Admin (Daftar, Detail, Status, Dokumen) | **SELESAI** | 2026-11-12 | Skenario 27-30 lulus, isolasi disk privat, 73 test lulus |
+| **CP-10** | Layar & Fitur Warga (Katalog, Form, Riwayat, Detail, Upload Dokumen) | **SELESAI** | 2026-11-18 | 4 Langkah selesai, 18 widget/unit test lulus, integrasi API & isolasi data tervalidasi |
+| **W-3** | Pengelolaan Jenis Surat Web Admin (CRUD tanpa delete, filter, toggle status) | **SELESAI** | 2026-12-04 | 5 Langkah selesai, 24 test W-3 (105 assertions), regresi 97 test backend & 18 test Flutter lulus |
+| **W-4** | Penerapan Desain Web Admin & Beranda Katalog Publik (`DESIGN.md`) | **SELESAI** | 2026-12-09 | CSS `admin.css`, Plus Jakarta Sans, sidebar kiri, `/` katalog publik, 102 test backend lulus |
+| **CP-11** | Layar Admin (Mobile) | Dialihkan | - | Dialihkan ke Web Admin (W-1, W-2, W-3, & W-4) sesuai arsitektur disetujui |
+| **CP-12** | Integrasi End-to-End & Uji Skenario 1-32 | Menunggu | - | - |
 | **CP-13** | Dokumentasi UAS Final (README, Diagram, Bukti Uji) | Menunggu | - | - |
+
+---
+
+## Laporan Pelaksanaan Bagian W-4: Penerapan Desain Web Admin & Beranda Publik
+
+### 1. Perubahan yang Dilakukan
+- **Stylesheet & Font:** Menambahkan [`backend/public/css/admin.css`](../backend/public/css/admin.css) (token warna `#0B4F4A`, `#F2A93B`, radius, badge, form, responsif) dan Google Fonts `Plus Jakarta Sans` tanpa paket Composer/npm tambahan.
+- **Beranda Katalog Publik (`GET /`):** Menambahkan [`HomeController.php`](../backend/app/Http/Controllers/HomeController.php) dan [`home.blade.php`](../backend/resources/views/home.blade.php) mengikuti `Main.dc.html` (memuat jenis surat **aktif** dari database dengan persyaratan per baris serta placeholder alamat/jam/kontak), dan memperbarui [`docs/PRD-ADDENDUM-ADMIN-WEB.md`](PRD-ADDENDUM-ADMIN-WEB.md).
+- **Layout Sidebar & Partials:** Memperbarui [`layouts/admin.blade.php`](../backend/resources/views/layouts/admin.blade.php) memakai sidebar kiri (`partials/admin-sidebar.blade.php` dengan badge jumlah `Menunggu` via View Composer di [`AppServiceProvider.php`](../backend/app/Providers/AppServiceProvider.php)), `partials/status-badge.blade.php`, `partials/flash-alerts.blade.php`, `partials/pagination.blade.php`, `partials/svg-hero.blade.php`, dan `partials/svg-balai-login.blade.php`.
+- **Halaman Admin:** Memperbarui [`login.blade.php`](../backend/resources/views/admin/auth/login.blade.php) (split layout `Login.dc.html`, judul "Masuk", toggle password, tanpa frasa panel admin), [`dashboard.blade.php`](../backend/resources/views/admin/dashboard.blade.php) (angka nyata, bar proporsi aman saat total 0, tabel 5 pengajuan terbaru), [`admin/pengajuan/index.blade.php`](../backend/resources/views/admin/pengajuan/index.blade.php) (chip filter status & paginasi), [`admin/pengajuan/show.blade.php`](../backend/resources/views/admin/pengajuan/show.blade.php) (kartu pemohon, dokumen, tile radio keputusan asli, catatan wajib `Ditolak`, tombol simpan nonaktif sampai dipilih, konfirmasi final, kotak ringkasan saat final), serta view [`admin/jenis_surat/`](../backend/resources/views/admin/jenis_surat/).
+
+### 2. Hasil Pengujian & Uji Asap
+- **`php artisan test` (`kelurahan_digital_test`):** `102 passed (502 assertions)` (`12.76s`).
+- **Uji Asap `php artisan serve`:** `GET /` → `200`, `GET /admin/login` → `200`, `GET /admin` (tamu) → `302` (dialihkan ke `/admin/login`), `GET /css/admin.css` → `200`.
+- **Database Utama (`kelurahan_digital`):** `users: 4`, `jenis_surat: 3`, `pengajuan: 4`, `dokumen: 6` (utuh tanpa perubahan).
+
+---
+
+## Laporan Pelaksanaan Bagian W-3: Pengelolaan Jenis Surat Web Admin
+
+### 1. Tujuan & Ruang Lingkup
+Menyediakan antarmuka web khusus Admin/Petugas Kelurahan untuk mengelola katalog jenis layanan surat beserta persyaratan dokumennya secara penuh melalui Web Admin Laravel (Blade + Bootstrap 5), diselesaikan dalam 5 langkah bertahap:
+1. **Langkah 1 (Controller, Routing & Navigasi):**
+   - Membangun [`AdminJenisSuratController`](../backend/app/Http/Controllers/Admin/AdminJenisSuratController.php) dengan method `index()`, `create()`, `store()`, `edit()`, `update()`, dan `toggleAktif()` menggunakan model `JenisSurat` serta relasi `withCount('pengajuan')`.
+   - Mendaftarkan 6 route terproteksi (`admin.jenis-surat.*`) pada [`routes/web.php`](../backend/routes/web.php) di bawah middleware `['auth:web', 'role:admin']`.
+   - Menghubungkan menu navbar **Jenis Surat** pada [`layouts/admin.blade.php`](../backend/resources/views/layouts/admin.blade.php) dari placeholder `#` ke `route('admin.jenis-surat.index')`.
+2. **Langkah 2 (Halaman Index Jenis Surat):**
+   - Membuat tampilan [`admin/jenis_surat/index.blade.php`](../backend/resources/views/admin/jenis_surat/index.blade.php) lengkap dengan kartu ringkasan statistik (Total, Aktif, Nonaktif), filter status (`?status=aktif|nonaktif`), tabel layanan dengan lencana status dan jumlah berkas pengajuan terkait, paginasi, *empty state*, serta form `PATCH` inline dengan proteksi CSRF dan konfirmasi JavaScript untuk aksi aktifkan/nonaktifkan.
+3. **Langkah 3 (Form Tambah & Ubah Jenis Surat):**
+   - Membuat tampilan [`admin/jenis_surat/create.blade.php`](../backend/resources/views/admin/jenis_surat/create.blade.php) (`POST` ke `admin.jenis-surat.store`) dan [`admin/jenis_surat/edit.blade.php`](../backend/resources/views/admin/jenis_surat/edit.blade.php) (`PUT` ke `admin.jenis-surat.update`).
+   - Dilengkapi proteksi `@csrf`, `old()` input fallback saat validasi gagal, pesan error per field, checkbox switch status aktif dengan fallback `hidden` value `0`, serta pemberitahuan jumlah permohonan aktif pada halaman edit.
+4. **Langkah 4 (Automated Feature Testing W-3):**
+   - Membuat test suite [`AdminWebJenisSuratTest.php`](../backend/tests/Feature/AdminWebJenisSuratTest.php) yang menguji 24 skenario: authorization (Admin vs Warga 403 vs Tamu redirect), daftar & filter status, penghitungan relasi pengajuan, empty state, validasi create & update (`nama_surat` wajib maks 150, `persyaratan` wajib, `deskripsi` opsional), toggle status aktif/nonaktif, ketiadaan route DELETE permanen (HTTP 405), dan keutuhan data pengajuan historis.
+5. **Langkah 5 (Regression Test & Pembaruan Dokumentasi):**
+   - Menjalankan regression test backend menyeluruh (`php artisan test`), regression test Flutter (`flutter test`), dan analisis statis (`flutter analyze`), serta memperbarui `docs/PROGRESS.md`.
+
+### 2. Aturan Bisnis & Keamanan yang Diterapkan
+- **CRUD Tanpa Delete Permanen:** Route HTTP `DELETE` untuk jenis surat sengaja tidak disediakan (menghasilkan `405 Method Not Allowed`). Penghentian layanan dilakukan melalui fitur toggle nonaktif agar relasi foreign key (`onDelete('restrict')`) dan data pengajuan historis warga tetap utuh.
+- **Filter Status Aktif/Nonaktif:** Petugas dapat memfilter daftar layanan berdasarkan status `Aktif` atau `Nonaktif` beserta tombol reset.
+- **Validasi Terpusat:** Menggunakan `StoreJenisSuratRequest` dan `UpdateJenisSuratRequest` yang sudah teruji (`nama_surat` wajib maks 150 karakter, `persyaratan` wajib, `deskripsi` opsional, `aktif` boolean).
+- **Authorization & Escaping:** Seluruh rute berada di bawah session guard `auth:web` dan middleware `role:admin`, seluruh form menggunakan `@csrf`, dan output HTML Blade memakai escaping standar `{{ ... }}`.
+
+### 3. File Dibuat & Dimodifikasi pada W-3
+- **Controller & Routing:**
+  - [`backend/app/Http/Controllers/Admin/AdminJenisSuratController.php`](../backend/app/Http/Controllers/Admin/AdminJenisSuratController.php) *(baru)*
+  - [`backend/routes/web.php`](../backend/routes/web.php) *(diubah: tambah 6 route `admin.jenis-surat.*`)*
+- **Views (Blade + Bootstrap 5 CDN):**
+  - [`backend/resources/views/layouts/admin.blade.php`](../backend/resources/views/layouts/admin.blade.php) *(diubah: tautan navbar Jenis Surat)*
+  - [`backend/resources/views/admin/jenis_surat/index.blade.php`](../backend/resources/views/admin/jenis_surat/index.blade.php) *(baru)*
+  - [`backend/resources/views/admin/jenis_surat/create.blade.php`](../backend/resources/views/admin/jenis_surat/create.blade.php) *(baru)*
+  - [`backend/resources/views/admin/jenis_surat/edit.blade.php`](../backend/resources/views/admin/jenis_surat/edit.blade.php) *(baru)*
+- **Feature Test:**
+  - [`backend/tests/Feature/AdminWebJenisSuratTest.php`](../backend/tests/Feature/AdminWebJenisSuratTest.php) *(baru: 24 test, 105 assertions)*
+
+### 4. Hasil Pengujian Otomatis & Regresi
+
+#### A. Feature Test W-3 Terisolasi (`AdminWebJenisSuratTest`)
+```text
+Tests:  24 passed (105 assertions)
+```
+
+#### B. Regression Test Backend Menyeluruh (`php artisan test`)
+```text
+Tests:  97 passed (395 assertions)
+Duration: 46.74s
+```
+- Seluruh 73 test sebelumnya (API Auth, Jenis Surat, Pengajuan, Dokumen, serta Web Admin W-1 & W-2) dan 24 test W-3 lulus 100% tanpa regression pada database testing terisolasi `kelurahan_digital_test`.
+
+#### C. Regression Test & Analisis Flutter (`mobile/`)
+- **`flutter test`:** `18 passed` (`All tests passed!`) — seluruh test CP-9 dan CP-10 tetap lulus.
+- **`flutter analyze`:** `No issues found! (ran in 53.6s)` — `0 issues`.
+
+#### D. Integritas Basis Data Utama (`kelurahan_digital`)
+- Pemeriksaan pasca-pengujian pada database utama `kelurahan_digital`:
+  - `users`: **4 baris**
+  - `jenis_surat`: **3 baris**
+  - `pengajuan`: **4 baris**
+  - `dokumen`: **6 baris**
+  *(Terkonfirmasi 100% aman dan tidak tersentuh oleh eksekusi test).*
+
+### 5. Status
+**SELESAI (W-3)** pada 2026-12-04. Berhenti dan menunggu instruksi selanjutnya untuk tahap berikutnya (CP-12 E2E).
+
+---
+
+## Laporan Pelaksanaan Checkpoint 10 (CP-10): Layar & Fitur Warga (Mobile Flutter)
+
+### 1. Tujuan & Ruang Lingkup
+Mengimplementasikan antarmuka dan logika bisnis aplikasi mobile warga berbasis Flutter Android secara menyeluruh, terintegrasi dengan REST API Laravel, mencakup empat langkah kerja terstruktur:
+1. **Langkah 1 (Fondasi Data, Jaringan, & State Management):**
+   - Membuat model data: [`JenisSuratModel`](../mobile/lib/models/jenis_surat_model.dart), [`PengajuanModel`](../mobile/lib/models/pengajuan_model.dart), dan [`DokumenModel`](../mobile/lib/models/dokumen_model.dart).
+   - Menambahkan method `postMultipart()` pada [`ApiService`](../mobile/lib/services/api_service.dart) berbasis `http.MultipartRequest` dengan injeksi otomatis Bearer token untuk pengunggahan berkas biner.
+   - Membuat provider state management: [`JenisSuratProvider`](../mobile/lib/providers/jenis_surat_provider.dart) dan [`PengajuanProvider`](../mobile/lib/providers/pengajuan_provider.dart), serta mendaftarkannya pada [`main.dart`](../mobile/lib/main.dart).
+2. **Langkah 2 (Katalog Layanan & Form Pengajuan Surat):**
+   - Membangun layar katalog surat [`KatalogSuratScreen`](../mobile/lib/screens/katalog_surat_screen.dart) yang mengambil data dari `GET /api/jenis-surat`, hanya menampilkan surat aktif (`aktif == true`), menampilkan nama surat, deskripsi, persyaratan, serta tombol aksi "Ajukan Surat Ini".
+   - Membangun layar formulir permohonan [`FormPengajuanScreen`](../mobile/lib/screens/form_pengajuan_screen.dart) dengan dropdown surat aktif, kartu rincian persyaratan surat terpilih, pengiriman `POST /api/pengajuan`, indikator loading, penanganan pesan error validasi (422), dan kartu ringkasan sukses (nomor pengajuan, tanggal, status `Menunggu`).
+3. **Langkah 3 (Riwayat Permohonan & Filter Status):**
+   - Membangun layar riwayat pengajuan [`RiwayatPengajuanScreen`](../mobile/lib/screens/riwayat_pengajuan_screen.dart) dari endpoint `GET /api/pengajuan`.
+   - Menyediakan 5 filter chip status: `Semua`, `Menunggu`, `Diproses`, `Disetujui`, dan `Ditolak`.
+   - Menampilkan nomor pengajuan, nama surat, tanggal lokal Indonesia (`D MMMM YYYY, HH:mm WIB`), lencana status berwarna, dan catatan petugas (terutama saat ditolak).
+   - Menghubungkan navigasi dari [`WargaHomeScreen`](../mobile/lib/screens/warga_home_screen.dart) dan tombol pintas dari [`FormPengajuanScreen`](../mobile/lib/screens/form_pengajuan_screen.dart).
+4. **Langkah 4 (Detail Pengajuan & Upload Dokumen Privat):**
+   - Membangun layar detail [`DetailPengajuanScreen`](../mobile/lib/screens/detail_pengajuan_screen.dart) dari endpoint `GET /api/pengajuan/{id}`.
+   - Menampilkan kartu status, catatan petugas kelurahan, jenis surat & persyaratan resmi, serta daftar dokumen persyaratan yang sudah terunggah.
+   - Mengimplementasikan modal upload berkas menggunakan `FilePicker`: input label nama dokumen, validasi format (PDF, JPG, JPEG, PNG), validasi ukuran (maksimal 2 MB), dan pengiriman via `postMultipart()` ke `POST /api/pengajuan/{id}/dokumen`.
+   - Penegakan aturan bisnis: upload hanya diizinkan saat status `Menunggu` atau `Diproses` dan kuota `< 5`. Upload terkunci otomatis saat status `Disetujui` atau `Ditolak` atau jika kuota 5 dokumen telah terpenuhi.
+
+### 2. File Dibuat & Dimodifikasi pada CP-10
+- **Model Data:**
+  - [`mobile/lib/models/jenis_surat_model.dart`](../mobile/lib/models/jenis_surat_model.dart) (deserialisasi jenis surat aktif)
+  - [`mobile/lib/models/dokumen_model.dart`](../mobile/lib/models/dokumen_model.dart) (metadata berkas dan URL unduh)
+  - [`mobile/lib/models/pengajuan_model.dart`](../mobile/lib/models/pengajuan_model.dart) (eager loading relasi dan helper aturan bisnis)
+- **Providers & Services:**
+  - [`mobile/lib/providers/jenis_surat_provider.dart`](../mobile/lib/providers/jenis_surat_provider.dart) (state katalog jenis surat)
+  - [`mobile/lib/providers/pengajuan_provider.dart`](../mobile/lib/providers/pengajuan_provider.dart) (state riwayat, detail, submit, dan upload)
+  - [`mobile/lib/services/api_service.dart`](../mobile/lib/services/api_service.dart) (penambahan method `postMultipart`)
+  - [`mobile/lib/main.dart`](../mobile/lib/main.dart) (registrasi provider di MultiProvider)
+- **Screens (Antarmuka Pengguna):**
+  - [`mobile/lib/screens/katalog_surat_screen.dart`](../mobile/lib/screens/katalog_surat_screen.dart) (katalog layanan warga)
+  - [`mobile/lib/screens/form_pengajuan_screen.dart`](../mobile/lib/screens/form_pengajuan_screen.dart) (formulir permohonan surat)
+  - [`mobile/lib/screens/riwayat_pengajuan_screen.dart`](../mobile/lib/screens/riwayat_pengajuan_screen.dart) (riwayat permohonan & filter status)
+  - [`mobile/lib/screens/detail_pengajuan_screen.dart`](../mobile/lib/screens/detail_pengajuan_screen.dart) (detail surat, daftar berkas, & modal upload)
+  - [`mobile/lib/screens/warga_home_screen.dart`](../mobile/lib/screens/warga_home_screen.dart) (pembaruan menu navigasi beranda warga)
+- **Pengujian (Tests):**
+  - [`mobile/test/models_and_providers_test.dart`](../mobile/test/models_and_providers_test.dart) (unit test model & provider)
+  - [`mobile/test/katalog_and_form_pengajuan_test.dart`](../mobile/test/katalog_and_form_pengajuan_test.dart) (widget test katalog & form)
+  - [`mobile/test/riwayat_pengajuan_test.dart`](../mobile/test/riwayat_pengajuan_test.dart) (widget test riwayat & filter chip)
+  - [`mobile/test/detail_pengajuan_test.dart`](../mobile/test/detail_pengajuan_test.dart) (widget test detail & aturan upload)
+
+### 3. Hasil Pengujian Otomatis
+
+#### A. Analisis Statis Flutter (`flutter analyze`)
+```text
+Analyzing mobile...
+No issues found! (ran in 3.8s)
+```
+- **Hasil:** `0 issues found` (bebas dari error, warning, dan deprecated API).
+
+#### B. Pengujian Unit & Widget Flutter (`flutter test`)
+```text
+00:00 +0: C:/.../detail_pengajuan_test.dart: DetailPengajuanScreen menampilkan informasi permohonan, jenis surat, dan dokumen terlampir
+00:01 +1: C:/.../katalog_and_form_pengajuan_test.dart: WargaHomeScreen menampilkan menu Katalog Surat dan Buat Pengajuan
+00:01 +2: C:/.../katalog_and_form_pengajuan_test.dart: KatalogSuratScreen menampilkan judul dan komponen layar
+00:02 +3: C:/.../katalog_and_form_pengajuan_test.dart: FormPengajuanScreen menampilkan persyaratan saat jenis surat dipilih
+00:02 +4: C:/.../login_screen_test.dart: Form Login menampilkan elemen UI utama dan tanda wajib *
+00:03 +5: C:/.../login_screen_test.dart: Validasi form Login muncul ketika tombol Masuk ditekan dengan input kosong
+00:04 +6: C:/.../models_and_providers_test.dart: JenisSuratModel Unit Tests Berhasil deserialisasi dari format JSON API backend
+00:04 +7: C:/.../models_and_providers_test.dart: JenisSuratModel Unit Tests Menangani nilai deskripsi nullable dan aktif boolean dengan benar
+00:04 +8: C:/.../models_and_providers_test.dart: DokumenModel Unit Tests Berhasil deserialisasi dari format JSON API backend
+00:04 +9: C:/.../models_and_providers_test.dart: PengajuanModel Unit Tests Berhasil deserialisasi lengkap dengan relasi jenis_surat dan dokumen
+00:04 +10: C:/.../models_and_providers_test.dart: PengajuanModel Unit Tests Helper canUploadDokumen mematuhi aturan bisnis kuota dan status final
+00:04 +11: C:/.../models_and_providers_test.dart: Provider State Management Tests JenisSuratProvider inisialisasi dan manipulasi state lokal
+00:04 +12: C:/.../models_and_providers_test.dart: Provider State Management Tests PengajuanProvider inisialisasi, filter status, dan pembersihan state
+00:05 +13: C:/.../riwayat_pengajuan_test.dart: WargaHomeScreen menampilkan menu Riwayat Pengajuan Surat
+00:06 +14: C:/.../riwayat_pengajuan_test.dart: RiwayatPengajuanScreen menampilkan judul dan seluruh filter chip status
+00:06 +15: C:/.../riwayat_pengajuan_test.dart: RiwayatPengajuanScreen menampilkan kartu pengajuan dan tombol Lihat Detail
+00:07 +16: C:/.../detail_pengajuan_test.dart: Aturan Bisnis: Pengajuan final (Disetujui/Ditolak) tidak menampilkan tombol unggah dokumen
+00:07 +17: C:/.../detail_pengajuan_test.dart: Aturan Bisnis: Batas maksimal 5 dokumen mencegah upload dokumen ke-6
+00:08 +18: All tests passed!
+```
+- **Total Pengujian Mobile:** 18 pengujian (100% lulus, 0 gagal) pada 5 berkas test suite.
+
+#### C. Backend Test Suite (`php artisan test`)
+```text
+OK (73 tests, 290 assertions)
+```
+- **Total Pengujian Backend:** 73 tests (100% lulus, 0 gagal), 290 assertions.
+
+### 4. Hasil Pengujian Integrasi API Nyata & Keamanan
+1. **Detail Pengajuan (`GET /api/pengajuan/{id}`):** HTTP 200 OK, memuat seluruh relasi `jenis_surat` dan `dokumen`.
+2. **Validasi Format Berkas:** Berkas berekstensi `.txt` ditolak HTTP 422 (`"Format file dokumen hanya boleh berupa PDF, JPG, JPEG, atau PNG."`).
+3. **Validasi Ukuran Berkas:** Berkas berukuran 2.3 MB (>2 MB) ditolak HTTP 422 (`"Ukuran file dokumen maksimal 2 MB."`).
+4. **Unggah Berkas Valid 1 s/d 5:** Tersimpan di storage privat `storage/app/private/dokumen/{id}/` dengan nama acak aman (**HTTP 201 Created**).
+5. **Batas Maksimal Kuota (Unggah ke-6):** Ditolak HTTP 422 (`"Maksimal 5 dokumen per pengajuan. Kuota dokumen telah terpenuhi."`).
+6. **Kunci Status Final:**
+   - Pengajuan berstatus `Ditolak`: unggah berkas ditolak HTTP 422 (`"Dokumen hanya dapat diunggah saat status pengajuan 'Menunggu' atau 'Diproses'."`).
+   - Pengajuan berstatus `Disetujui`: unggah berkas ditolak HTTP 422 (`"Dokumen hanya dapat diunggah saat status pengajuan 'Menunggu' atau 'Diproses'."`).
+7. **Isolasi Data Antar-Warga:**
+   - Warga 2 mengakses detail pengajuan Warga 1: **HTTP 403 Forbidden** (`"Akses ditolak. Anda tidak memiliki izin untuk melihat pengajuan ini."`).
+   - Warga 2 mengunggah berkas ke pengajuan Warga 1: **HTTP 403 Forbidden** (`"Akses ditolak. Anda tidak memiliki izin untuk mengunggah dokumen ke pengajuan ini."`).
+   - Warga 2 mengunduh berkas privat milik Warga 1: **HTTP 403 Forbidden** (`"Akses ditolak. Anda tidak memiliki izin untuk mengunduh dokumen ini."`).
+   - Tamu tanpa token mengakses berkas: **HTTP 401 Unauthorized** (`"Unauthenticated. Silakan login terlebih dahulu."`).
+
+### 5. Status
+**SELESAI (CP-10)** pada 2026-11-18. Berhenti dan menunggu peninjauan dari pengguna.
+
+---
+
+## Laporan Pelaksanaan Bagian W-1 & W-2: Antarmuka Web Admin (Fondasi & Pengajuan)
+
+### 1. Tujuan & Ruang Lingkup
+1. **Bagian W-1 (Fondasi Web Admin):**
+   - Memusatkan aturan transisi status (`Menunggu` → `Diproses` → `Disetujui`/`Ditolak`), finalitas status, validasi wajib catatan saat `Ditolak`, serta penghitungan ringkasan ke satu class service terpusat: [`PengajuanStatusService`](backend/app/Services/PengajuanStatusService.php).
+   - Memakai service tersebut bersama antara API (`PengajuanController`) dan Web Admin tanpa mengubah kontrak respons API.
+   - Mengimplementasikan alur login dan logout Web Admin (`GET /admin/login`, `POST /admin/login`, `POST /admin/logout`) berbasis session guard `web`, CSRF token, rate limiting 5 percobaan/menit, regenerasi session ID saat login, invalidasi session saat logout, dan penolakan warga tanpa sesi.
+   - Mengalihkan route root `GET /` ke `/admin/login` serta menghapus view welcome bawaan (`welcome.blade.php`).
+   - Menyusun master layout Blade [`layouts/admin.blade.php`](backend/resources/views/layouts/admin.blade.php) berbasis Bootstrap 5 via CDN dengan navbar (Dashboard, Pengajuan, Jenis Surat, Nama Admin, Logout) dan flash alert notifikasi berbahasa Indonesia.
+   - Membangun dashboard admin `GET /admin` berisi kartu ringkasan status permohonan dengan logika yang sama dengan API.
+   - Mengamankan seluruh route `/admin/*` dengan `auth:web` dan `role:admin`; tamu dialihkan ke `/admin/login`.
+2. **Bagian W-2 (Pengajuan & Dokumen Privat):**
+   - Mengembangkan daftar pengajuan `GET /admin/pengajuan` dengan urutan terbaru (`latest`), kolom pemohon (nama & email), jenis surat, tanggal terformat lokal Indonesia, lencana status dengan warna DAN teks, filter status (`?status=`), dan paginasi 10 item per halaman.
+   - Mengembangkan detail pengajuan `GET /admin/pengajuan/{id}` menampilkan data pemohon, jenis surat, status, catatan, dan daftar berkas persyaratan dengan tautan buka file.
+   - Mengembangkan pembaruan status `PATCH /admin/pengajuan/{id}/status` menggunakan service W-1: opsi dropdown hanya status yang sah dari status saat ini, catatan wajib untuk `Ditolak`, konfirmasi JavaScript sebelum menyimpan status final, form disembunyikan jika status sudah final, dan error validasi ditampilkan dekat kolom dengan old input tetap terjaga.
+   - Mengembangkan pembukaan dokumen privat `GET /admin/dokumen/{id}` dari disk privat `local` (`storage/app/private`) khusus admin terautentikasi session web: tamu dialihkan ke login, Warga ditolak HTTP 403, file fisik hilang mengembalikan HTTP 404, dan path internal filesystem tidak pernah bocor.
+   - Memastikan seluruh output menggunakan escaping Blade (`{{ ... }}`) tanpa `{!! !!}` untuk data pengguna.
+
+### 2. File Dibuat & Dimodifikasi
+- **Service:**
+  - [`PengajuanStatusService.php`](backend/app/Services/PengajuanStatusService.php) (logika transisi status, finalitas, dan ringkasan terpusat)
+- **Controllers & Middleware:**
+  - [`AdminAuthController.php`](backend/app/Http/Controllers/Admin/AdminAuthController.php) (login, logout, throttle, session guard web)
+  - [`AdminDashboardController.php`](backend/app/Http/Controllers/Admin/AdminDashboardController.php) (dashboard admin)
+  - [`AdminPengajuanController.php`](backend/app/Http/Controllers/Admin/AdminPengajuanController.php) (daftar, detail, update status)
+  - [`AdminDokumenController.php`](backend/app/Http/Controllers/Admin/AdminDokumenController.php) (streaming dokumen privat berotorisasi)
+  - [`PengajuanController.php`](backend/app/Http/Controllers/PengajuanController.php) (refactor memakai service terpusat)
+  - [`EnsureUserRole.php`](backend/app/Http/Middleware/EnsureUserRole.php) (dukungan abort 403 web & 403 json API)
+  - [`bootstrap/app.php`](backend/bootstrap/app.php) (pengalihan tamu unauthenticated ke `/admin/login`)
+  - [`routes/web.php`](backend/routes/web.php) (rute web admin terproteksi)
+- **Views (Blade + Bootstrap 5 CDN):**
+  - [`layouts/admin.blade.php`](backend/resources/views/layouts/admin.blade.php)
+  - [`admin/auth/login.blade.php`](backend/resources/views/admin/auth/login.blade.php)
+  - [`admin/dashboard.blade.php`](backend/resources/views/admin/dashboard.blade.php)
+  - [`admin/pengajuan/index.blade.php`](backend/resources/views/admin/pengajuan/index.blade.php)
+  - [`admin/pengajuan/show.blade.php`](backend/resources/views/admin/pengajuan/show.blade.php)
+  - *Dihapus:* `backend/resources/views/welcome.blade.php`
+- **Feature Tests:**
+  - [`AdminWebAuthTest.php`](backend/tests/Feature/AdminWebAuthTest.php) (8 pengujian)
+  - [`AdminWebPengajuanTest.php`](backend/tests/Feature/AdminWebPengajuanTest.php) (11 pengujian)
+  - [`ExampleTest.php`](backend/tests/Feature/ExampleTest.php) (assert redirect root)
+
+### 3. Hasil Pengujian Otomatis (`php artisan test`)
+```text
+OK (73 tests, 290 assertions)
+```
+- **Total Pengujian:** 73 tests (100% lulus, 0 gagal).
+- **Total Asersi:** 290 assertions.
+- **Skenario Addendum Terverifikasi:**
+  - Skenario 23: Login Web Admin Berhasil (`POST /admin/login`) -> Sesi aktif, redirect dashboard.
+  - Skenario 24: Login Web Admin Gagal (Password salah & Throttle 5x/menit) -> Kembali dengan error.
+  - Skenario 25: Warga Login Web Admin Ditolak -> Ditolak dengan pesan jelas, tanpa sesi tersimpan.
+  - Skenario 26: Logout Web Admin (`POST /admin/logout`) -> Sesi diinvalidasi, redirect ke login.
+  - Skenario 27: Daftar Pengajuan Web Admin -> Urut terbaru, kolom pemohon, jenis surat, tanggal ID, lencana warna & teks, filter status, paginasi 10.
+  - Skenario 28: Detail Pengajuan Web Admin -> Data pemohon, jenis surat, status, catatan, daftar dokumen terlampir.
+  - Skenario 29: Update Status Web Admin -> Service terpusat, validasi transisi, catatan penolakan wajib, form disembunyikan bila status sudah final.
+  - Skenario 30: Akses Dokumen Privat Web Admin -> Berkas streaming untuk admin, tamu dialihkan, warga 403, 404 jika file fisik hilang, path internal terlindungi.
+  - Skenario 32: Proteksi Route Web Admin -> Tamu unauthenticated dialihkan ke `/admin/login`.
+  - Keamanan Token: Pengguna role Warga yang login via Bearer token API tidak dapat membuka rute web admin.
+
+### 4. Hasil Uji Asap Server (`php artisan serve`) & Integritas Basis Data Utama
+- `GET /admin/login` -> **HTTP 200 OK**.
+- `GET /admin` (tanpa sesi login) -> **HTTP 302** Redirect ke `http://127.0.0.1:8000/admin/login`.
+- `GET /` -> **HTTP 302** Redirect ke `http://127.0.0.1:8000/admin/login`.
+- **Integritas Basis Data Utama (`kelurahan_digital`):**
+  - `pengajuan`: **0 baris**
+  - `dokumen`: **0 baris**
+  *(Database utama terkonfirmasi 100% bersih tanpa modifikasi data uji).*
 
 ---
 

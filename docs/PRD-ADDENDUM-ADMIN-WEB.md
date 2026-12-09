@@ -40,10 +40,10 @@ Menyediakan antarmuka web khusus untuk Admin/Petugas Kelurahan guna memproses pe
    - `GET /admin/login` : Menampilkan form login admin (Email, Password, Remember token opsional, CSRF).
    - `POST /admin/login` : Memproses autentikasi, throttle 5/menit, validasi role `admin`. Jika warga, login dibatalkan dan dikembalikan dengan pesan error.
    - `POST /admin/logout` : Logout sesi web admin, invalidasi sesi, redirect ke `/admin/login`.
-   - `GET /` : Dialihkan (redirect) ke `/admin/login`, template `welcome.blade.php` bawaan dihapus.
+   - `GET /` : Menampilkan halaman beranda katalog layanan publik (memuat jenis surat aktif dari database dan tautan masuk ke `/admin/login`); template `welcome.blade.php` bawaan dihapus.
 3. **Layout & Tampilan Blade:**
-   - Menggunakan Bootstrap 5 via CDN.
-   - Navbar navigasi: Dashboard (`/admin`), Pengajuan (`/admin/pengajuan`), Jenis Surat (`#` / placeholder), nama admin yang sedang login, tombol Logout (POST).
+   - Diperbarui pada **W-4** menggunakan stylesheet khusus [`public/css/admin.css`](../backend/public/css/admin.css) dan font `Plus Jakarta Sans` sesuai [`docs/DESIGN.md`](DESIGN.md) (menggantikan tampilan Bootstrap standar).
+   - Navigasi menggunakan sidebar kiri (Dashboard `/admin`, Pengajuan `/admin/pengajuan`, Jenis Surat `/admin/jenis-surat`, nama petugas, dan tombol Keluar POST) yang menumpuk di atas pada layar sempit.
    - Tampilan flash notification untuk pesan sukses (`session('success')`) dan error (`session('error')`).
    - Seluruh teks dan label antarmuka menggunakan Bahasa Indonesia.
 4. **Dashboard Admin:**

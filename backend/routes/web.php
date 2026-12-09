@@ -3,13 +3,13 @@
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminDokumenController;
+use App\Http\Controllers\Admin\AdminJenisSuratController;
 use App\Http\Controllers\Admin\AdminPengajuanController;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
-// Pengalihan root ke login web admin
-Route::get('/', function () {
-    return redirect()->route('admin.login');
-});
+// Halaman beranda katalog layanan publik
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Autentikasi Web Admin (Publik / Tamu)
 Route::prefix('admin')->group(function () {
@@ -29,4 +29,12 @@ Route::middleware(['auth:web', 'role:admin'])->prefix('admin')->group(function (
 
     // Buka Dokumen Privat
     Route::get('/dokumen/{id}', [AdminDokumenController::class, 'show'])->name('admin.dokumen.show');
+
+    // Pengelolaan Jenis Surat
+    Route::get('/jenis-surat', [AdminJenisSuratController::class, 'index'])->name('admin.jenis-surat.index');
+    Route::get('/jenis-surat/create', [AdminJenisSuratController::class, 'create'])->name('admin.jenis-surat.create');
+    Route::post('/jenis-surat', [AdminJenisSuratController::class, 'store'])->name('admin.jenis-surat.store');
+    Route::get('/jenis-surat/{id}/edit', [AdminJenisSuratController::class, 'edit'])->name('admin.jenis-surat.edit');
+    Route::put('/jenis-surat/{id}', [AdminJenisSuratController::class, 'update'])->name('admin.jenis-surat.update');
+    Route::patch('/jenis-surat/{id}/toggle-aktif', [AdminJenisSuratController::class, 'toggleAktif'])->name('admin.jenis-surat.toggle-aktif');
 });
