@@ -59,6 +59,49 @@ class ApiService {
     }
   }
 
+  /// Request HTTP POST Multipart (untuk upload berkas dokumen persyaratan)
+  Future<Map<String, dynamic>> postMultipart(
+    String endpoint, {
+    required Map<String, String> fields,
+    required String fileField,
+    String? filePath,
+    List<int>? fileBytes,
+    String? filename,
+  }) async {
+    final uri = Uri.parse('${AppConfig.baseUrl}$endpoint');
+
+    try {
+      final request = http.MultipartRequest('POST', uri);
+      request.headers.addAll(_getHeaders(isMultipart: true));
+      request.fields.addAll(fields);
+
+      if (filePath != null && filePath.isNotEmpty) {
+        request.files.add(await http.MultipartFile.fromPath(
+          fileField,
+          filePath,
+          filename: filename,
+        ));
+      } else if (fileBytes != null && fileBytes.isNotEmpty) {
+        request.files.add(http.MultipartFile.fromBytes(
+          fileField,
+          fileBytes,
+          filename: filename ?? 'dokumen_upload',
+        ));
+      } else {
+        throw ApiException('Berkas dokumen tidak ditemukan untuk diunggah.');
+      }
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+
+      return _handleResponse(response);
+    } on SocketException {
+      throw ApiException('Gagal terhubung ke server backend. Pastikan server aktif dan URL tepat.');
+    } on http.ClientException {
+      throw ApiException('Koneksi terputus saat menghubungi server.');
+    }
+  }
+
   /// Request HTTP GET
   Future<Map<String, dynamic>> get(String endpoint) async {
     final uri = Uri.parse('${AppConfig.baseUrl}$endpoint');

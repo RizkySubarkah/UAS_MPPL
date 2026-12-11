@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/jenis_surat_provider.dart';
+import 'providers/pengajuan_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/api_service.dart';
+import 'theme/app_theme.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -26,6 +29,12 @@ void main() {
         ChangeNotifierProvider(
           create: (_) => AuthProvider(apiService: apiService),
         ),
+        ChangeNotifierProvider(
+          create: (_) => JenisSuratProvider(apiService: apiService),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => PengajuanProvider(apiService: apiService),
+        ),
       ],
       child: const KelurahanDigitalApp(),
     ),
@@ -41,11 +50,7 @@ class KelurahanDigitalApp extends StatelessWidget {
       navigatorKey: navigatorKey,
       title: 'Kelurahan Digital',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        useMaterial3: true,
-        fontFamily: 'Roboto',
-      ),
+      theme: AppTheme.lightTheme,
       home: const SplashScreen(),
     );
   }

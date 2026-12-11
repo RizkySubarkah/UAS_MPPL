@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../theme/app_theme.dart';
+import '../widgets/balai_illustration.dart';
 import 'admin_dashboard_screen.dart';
 import 'login_screen.dart';
 import 'warga_home_screen.dart';
@@ -44,23 +46,56 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
+    return Scaffold(
+      backgroundColor: AppColors.green,
+      body: SafeArea(
+        bottom: false,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.account_balance,
-              size: 72,
-              color: Colors.blue,
+            const Spacer(),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: AppColors.yellow,
+                borderRadius: BorderRadius.circular(22),
+              ),
+              child: const Icon(
+                Icons.account_balance_rounded,
+                size: 38,
+                color: AppColors.yellowInk,
+              ),
             ),
-            SizedBox(height: 16),
-            Text(
+            const SizedBox(height: 18),
+            const Text(
               'Kelurahan Digital',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
+                color: Colors.white,
+              ),
             ),
-            SizedBox(height: 24),
-            CircularProgressIndicator(),
+            const SizedBox(height: 6),
+            Text(
+              'Layanan Administrasi Surat Warga',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: Colors.white.withValues(alpha: 0.8),
+              ),
+            ),
+            const SizedBox(height: 28),
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                color: AppColors.yellow,
+              ),
+            ),
+            const Spacer(),
+            const BalaiIllustration(height: 180),
           ],
         ),
       ),

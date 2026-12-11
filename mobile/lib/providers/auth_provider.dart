@@ -41,8 +41,21 @@ class AuthProvider extends ChangeNotifier {
       final savedUserJson = prefs.getString('auth_user');
 
       if (savedToken != null && savedUserJson != null) {
+        final parsedUser = UserModel.fromJson(jsonDecode(savedUserJson));
+
+        // Aplikasi mobile Flutter hanya diperuntukkan bagi warga
+        if (parsedUser.isAdmin) {
+          await _clearLocalStorage();
+          _token = null;
+          _user = null;
+          apiService.setToken(null);
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
+
         _token = savedToken;
-        _user = UserModel.fromJson(jsonDecode(savedUserJson));
+        _user = parsedUser;
         apiService.setToken(_token);
         _isLoading = false;
         notifyListeners();
@@ -57,7 +70,7 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
-  /// Login pengguna (Warga / Admin)
+  /// Login pengguna (Khusus Warga)
   Future<bool> login(String email, String password) async {
     _isLoading = true;
     _errorMessage = null;
@@ -70,12 +83,36 @@ class AuthProvider extends ChangeNotifier {
       });
 
       final data = response['data'] as Map<String, dynamic>;
-      _token = data['token'] as String;
-      _user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
+      final tempToken = data['token'] as String;
+      final tempUser = UserModel.fromJson(data['user'] as Map<String, dynamic>);
 
+      // Admin/Petugas dilarang login di aplikasi Flutter
+      if (tempUser.isAdmin) {
+        // Cabut token yang baru di-generate oleh backend agar tidak menggantung
+        try {
+          apiService.setToken(tempToken);
+          await apiService.post('/logout', {});
+        } catch (_) {
+          // Abaikan bila gagal menghubungi server saat revokasi token darurat
+        } finally {
+          apiService.setToken(null);
+          _token = null;
+          _user = null;
+          await _clearLocalStorage();
+        }
+
+        _errorMessage = 'Akun Admin/Petugas hanya dapat diakses melalui portal Web PC/Laptop.';
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+
+      // Sesi Warga
+      _token = tempToken;
+      _user = tempUser;
       apiService.setToken(_token);
 
-      // Simpan ke SharedPreferences
+      // Simpan ke SharedPreferences HANYA untuk role warga
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('auth_token', _token!);
       await prefs.setString('auth_user', jsonEncode(_user!.toJson()));

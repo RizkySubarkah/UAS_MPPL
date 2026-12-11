@@ -50,7 +50,11 @@ class AdminDashboardScreen extends StatelessWidget {
                       const CircleAvatar(
                         radius: 28,
                         backgroundColor: Colors.indigo,
-                        child: Icon(Icons.admin_panel_settings, size: 36, color: Colors.white),
+                        child: Icon(
+                          Icons.admin_panel_settings,
+                          size: 36,
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -67,15 +71,23 @@ class AdminDashboardScreen extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               user?.email ?? '',
-                              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 13,
+                              ),
                             ),
                             const SizedBox(height: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.indigo.shade50,
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: Colors.indigo.shade200),
+                                border: Border.all(
+                                  color: Colors.indigo.shade200,
+                                ),
                               ),
                               child: const Text(
                                 'Role: Admin / Petugas',
@@ -142,7 +154,10 @@ class AdminDashboardScreen extends StatelessWidget {
                   icon: const Icon(Icons.logout, color: Colors.red),
                   label: const Text(
                     'Keluar (Logout)',
-                    style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: Colors.red),
