@@ -1164,3 +1164,190 @@ input, textarea, select, button {
   padding: 48px 24px;
   background: #ffffff;
 }
+
+
+/* =========================================================
+   KUSTOM LANDING PAGE - KELURAHAN DIGITAL
+   Penyesuaian hero mengikuti desain mockup
+   ========================================================= */
+
+.kd-hero {
+    position: relative;
+    min-height: 680px;
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(120deg, #F4F9F7 0%, #E5F2ED 100%);
+    display: flex;
+    flex-direction: column;
+}
+
+/* Ilustrasi SVG sebagai background */
+.kd-hero-svg {
+    position: absolute;
+    z-index: -1;
+    top: 105px;
+    right: -8%;
+    left: auto;
+    width: 75%;
+    height: 575px;
+    object-fit: contain;
+    object-position: right bottom;
+    border-radius: 42px 0 0 42px;
+    opacity: 1;
+    pointer-events: none;
+}
+
+/* Navbar */
+.kd-hero-nav {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+/* Area teks hero */
+.kd-hero-content {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 35px 32px 115px;
+}
+
+/* Batasi lebar teks agar tidak menutupi gedung */
+.kd-hero-content > div {
+    width: 52%;
+    max-width: 570px;
+    position: relative;
+    z-index: 2;
+    gap: 22px !important;
+}
+
+/* Judul */
+.kd-hero-title {
+    margin: 0;
+    max-width: 570px;
+    font-size: clamp(40px, 5vw, 66px);
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: #0B4F4A;
+}
+
+.kd-hero-highlight {
+    background: linear-gradient(
+        transparent 62%,
+        #F2A93B 62%,
+        #F2A93B 92%,
+        transparent 92%
+    );
+}
+
+/* Tombol */
+.kd-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 14px 26px;
+    font-weight: 700;
+    font-size: 15px;
+    border-radius: 999px;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.kd-pill-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(11, 79, 74, .15);
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+    .kd-hero {
+        min-height: 720px;
+    }
+
+    .kd-hero-svg {
+        top: 300px;
+        right: -12%;
+        width: 90%;
+        height: 420px;
+    }
+
+    .kd-hero-content {
+        align-items: flex-start;
+        padding-top: 55px;
+        padding-bottom: 330px;
+    }
+
+    .kd-hero-content > div {
+        width: 75%;
+    }
+
+    .kd-hero-title {
+        font-size: clamp(38px, 6vw, 54px);
+    }
+}
+
+/* HP */
+@media (max-width: 600px) {
+    .kd-hero {
+        min-height: 760px;
+    }
+
+    .kd-hero-nav {
+        padding: 18px 20px;
+        align-items: flex-start;
+    }
+
+    .kd-hero-nav > div {
+        gap: 2px !important;
+    }
+
+    .kd-hero-nav > div a {
+        font-size: 12px !important;
+        padding: 9px 10px !important;
+    }
+
+    .kd-hero-content {
+        padding: 35px 22px 330px;
+    }
+
+    .kd-hero-content > div {
+        width: 100%;
+        max-width: 100%;
+        gap: 18px !important;
+    }
+
+    .kd-hero-title {
+        font-size: clamp(36px, 10vw, 46px);
+        line-height: 1.08;
+    }
+
+    .kd-hero-content p {
+        font-size: 15px !important;
+    }
+
+    .kd-hero-svg {
+        top: 420px;
+        right: -20%;
+        width: 125%;
+        height: 330px;
+    }
+
+    .kd-pill-btn {
+        padding: 13px 20px;
+        font-size: 14px;
+    }
+}
