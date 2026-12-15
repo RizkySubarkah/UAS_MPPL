@@ -81,4 +81,35 @@ class AuthController extends Controller
             'data' => null,
         ], 200);
     }
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'nama' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email,' . $user->id_user . ',id_user',
+            'password' => 'nullable|string|min:6', // Password opsional
+        ]);
+
+        $user->nama = $validated['nama'];
+        $user->email = $validated['email'];
+
+        if (!empty($validated['password'])) {
+            $user->password = Hash::make($validated['password']);
+        }
+
+        $user->save();
+
+        return response()->json([
+            'message' => 'Profil berhasil diperbarui.',
+            'data' => [
+                'user' => [
+                    'id_user' => $user->id_user,
+                    'nama' => $user->nama,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                ],
+            ],
+        ], 200);
+    }
 }

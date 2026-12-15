@@ -35,9 +35,8 @@ class _PengajuanListBodyState extends State<PengajuanListBody> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final provider = Provider.of<PengajuanProvider>(context, listen: false);
-      if (provider.daftarPengajuan.isEmpty) {
-        provider.fetchDaftarPengajuan();
-      }
+      // Langsung tarik data terbaru dari API, jangan pakai data cache (isNotEmpty) lama
+      provider.fetchDaftarPengajuan();
     });
   }
 
@@ -58,7 +57,9 @@ class _PengajuanListBodyState extends State<PengajuanListBody> {
       'Nov',
       'Des',
     ];
-    final bulan = (dt.month >= 1 && dt.month <= 12) ? namaBulan[dt.month] : dt.month.toString();
+    final bulan = (dt.month >= 1 && dt.month <= 12)
+        ? namaBulan[dt.month]
+        : dt.month.toString();
     final jam = dt.hour.toString().padLeft(2, '0');
     final menit = dt.minute.toString().padLeft(2, '0');
     return '${dt.day} $bulan ${dt.year}, $jam:$menit';
@@ -106,7 +107,9 @@ class _PengajuanListBodyState extends State<PengajuanListBody> {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         labelStyle: TextStyle(
-                          color: selected ? Colors.white : AppColors.inkSecondary,
+                          color: selected
+                              ? Colors.white
+                              : AppColors.inkSecondary,
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                         ),
@@ -124,9 +127,7 @@ class _PengajuanListBodyState extends State<PengajuanListBody> {
                 backgroundColor: AppColors.divider,
               ),
 
-            Expanded(
-              child: _buildListArea(context, provider, filteredList),
-            ),
+            Expanded(child: _buildListArea(context, provider, filteredList)),
           ],
         );
       },
@@ -186,7 +187,9 @@ class _PengajuanListBodyState extends State<PengajuanListBody> {
               subMessage: _selectedFilter == 'Semua'
                   ? 'Pilih layanan surat di Beranda untuk mulai mengajukan permohonan.'
                   : 'Coba pilih filter status lain atau tarik untuk menyegarkan.',
-              actionLabel: widget.onGoToServices != null ? 'Lihat layanan' : null,
+              actionLabel: widget.onGoToServices != null
+                  ? 'Lihat layanan'
+                  : null,
               onAction: widget.onGoToServices,
             ),
           ],
@@ -210,9 +213,8 @@ class _PengajuanListBodyState extends State<PengajuanListBody> {
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => DetailPengajuanScreen(
-                    idPengajuan: pengajuan.idPengajuan,
-                  ),
+                  builder: (_) =>
+                      DetailPengajuanScreen(idPengajuan: pengajuan.idPengajuan),
                 ),
               );
             },
@@ -236,7 +238,9 @@ class _PengajuanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final namaSurat = pengajuan.jenisSurat?.namaSurat ?? 'Jenis Surat #${pengajuan.idJenisSurat}';
+    final namaSurat =
+        pengajuan.jenisSurat?.namaSurat ??
+        'Jenis Surat #${pengajuan.idJenisSurat}';
 
     return Material(
       color: AppColors.card,
@@ -286,7 +290,11 @@ class _PengajuanCard extends StatelessWidget {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  const Icon(Icons.calendar_today_rounded, size: 15, color: AppColors.label),
+                  const Icon(
+                    Icons.calendar_today_rounded,
+                    size: 15,
+                    color: AppColors.label,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -306,7 +314,11 @@ class _PengajuanCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.green),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 16,
+                    color: AppColors.green,
+                  ),
                 ],
               ),
             ],
@@ -324,9 +336,7 @@ class RiwayatPengajuanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pengajuan Saya'),
-      ),
+      appBar: AppBar(title: const Text('Pengajuan Saya')),
       body: SafeArea(
         child: PengajuanListBody(
           onGoToServices: () => Navigator.of(context).pop(),

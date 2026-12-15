@@ -31,19 +31,8 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
   String _formatTanggalIndonesia(DateTime? dt) {
     if (dt == null) return '-';
     const namaBulan = [
-      '',
-      'Januari',
-      'Februari',
-      'Maret',
-      'April',
-      'Mei',
-      'Juni',
-      'Juli',
-      'Agustus',
-      'September',
-      'Oktober',
-      'November',
-      'Desember',
+      '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
     ];
     final bulan = (dt.month >= 1 && dt.month <= 12) ? namaBulan[dt.month] : dt.month.toString();
     final jam = dt.hour.toString().padLeft(2, '0');
@@ -53,70 +42,48 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
 
   Color _getStatusTextColor(String status) {
     switch (status.toLowerCase()) {
-      case 'menunggu':
-        return Colors.amber.shade900;
-      case 'diproses':
-        return Colors.blue.shade900;
-      case 'disetujui':
-        return Colors.green.shade900;
-      case 'ditolak':
-        return Colors.red.shade900;
-      default:
-        return Colors.grey.shade900;
+      case 'menunggu': return Colors.amber.shade900;
+      case 'diproses': return Colors.blue.shade900;
+      case 'disetujui': return Colors.green.shade900;
+      case 'ditolak': return Colors.red.shade900;
+      default: return Colors.grey.shade900;
     }
   }
 
   Color _getStatusBgColor(String status) {
     switch (status.toLowerCase()) {
-      case 'menunggu':
-        return Colors.amber.shade50;
-      case 'diproses':
-        return Colors.blue.shade50;
-      case 'disetujui':
-        return Colors.green.shade50;
-      case 'ditolak':
-        return Colors.red.shade50;
-      default:
-        return Colors.grey.shade100;
+      case 'menunggu': return Colors.amber.shade50;
+      case 'diproses': return Colors.blue.shade50;
+      case 'disetujui': return Colors.green.shade50;
+      case 'ditolak': return Colors.red.shade50;
+      default: return Colors.grey.shade100;
     }
   }
 
   Color _getStatusBorderColor(String status) {
     switch (status.toLowerCase()) {
-      case 'menunggu':
-        return Colors.amber.shade300;
-      case 'diproses':
-        return Colors.blue.shade300;
-      case 'disetujui':
-        return Colors.green.shade300;
-      case 'ditolak':
-        return Colors.red.shade300;
-      default:
-        return Colors.grey.shade300;
+      case 'menunggu': return Colors.amber.shade300;
+      case 'diproses': return Colors.blue.shade300;
+      case 'disetujui': return Colors.green.shade300;
+      case 'ditolak': return Colors.red.shade300;
+      default: return Colors.grey.shade300;
     }
   }
 
   IconData _getStatusIcon(String status) {
     switch (status.toLowerCase()) {
-      case 'menunggu':
-        return Icons.hourglass_empty;
-      case 'diproses':
-        return Icons.sync;
-      case 'disetujui':
-        return Icons.check_circle_outline;
-      case 'ditolak':
-        return Icons.cancel_outlined;
-      default:
-        return Icons.info_outline;
+      case 'menunggu': return Icons.hourglass_empty;
+      case 'diproses': return Icons.sync;
+      case 'disetujui': return Icons.check_circle_outline;
+      case 'ditolak': return Icons.cancel_outlined;
+      default: return Icons.info_outline;
     }
   }
 
   Future<void> _showUploadModal(BuildContext context, PengajuanModel pengajuan) async {
     final formKey = GlobalKey<FormState>();
     final namaDokumenController = TextEditingController();
-    PlatformFile? pickedFile;
-    int? pickedFileSize;
-    List<int>? pickedFileBytes;
+    List<PlatformFile>? pickedFiles;
     String? localError;
 
     await showModalBottomSheet<void>(
@@ -144,7 +111,6 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Header Modal
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -154,10 +120,7 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                               SizedBox(width: 8),
                               Text(
                                 'Unggah Dokumen',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -169,12 +132,11 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Lampirkan berkas persyaratan untuk pengajuan #${pengajuan.idPengajuan} (maks. 5 dokumen, maks. 2 MB per file).',
+                        'Lampirkan berkas persyaratan (Bisa pilih lebih dari 1 file sekaligus, maks. 2 MB per file).',
                         style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
                       ),
                       const SizedBox(height: 16),
 
-                      // Pesan Error jika ada
                       if (localError != null) ...[
                         Container(
                           padding: const EdgeInsets.all(10),
@@ -188,10 +150,7 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                               const Icon(Icons.error_outline, color: Colors.red, size: 18),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: Text(
-                                  localError!,
-                                  style: const TextStyle(color: Colors.red, fontSize: 13),
-                                ),
+                                child: Text(localError!, style: const TextStyle(color: Colors.red, fontSize: 13)),
                               ),
                             ],
                           ),
@@ -199,94 +158,71 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                         const SizedBox(height: 14),
                       ],
 
-                      // Field Nama Dokumen / Label
-                      const Text(
-                        'Nama / Label Dokumen *',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                      ),
+                      const Text('Nama / Label Dokumen *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                       const SizedBox(height: 6),
                       TextFormField(
                         controller: namaDokumenController,
                         decoration: InputDecoration(
-                          hintText: 'Contoh: Foto KTP Asli / Kartu Keluarga',
+                          hintText: 'Contoh: KTP, KK, Surat Pengantar RT',
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                         ),
                         validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Nama dokumen wajib diisi';
-                          }
-                          if (val.trim().length > 150) {
-                            return 'Nama dokumen maksimal 150 karakter';
-                          }
+                          if (val == null || val.trim().isEmpty) return 'Nama dokumen wajib diisi';
                           return null;
                         },
                       ),
                       const SizedBox(height: 16),
 
-                      // Field Pemilihan File Berkas
-                      const Text(
-                        'Pilih File Dokumen (PDF, JPG, JPEG, PNG maks 2 MB) *',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                      ),
+                      const Text('Pilih File Dokumen (PDF, JPG, JPEG, PNG) *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                       const SizedBox(height: 6),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          try {
+                            // 👇 INI FUNGSI YANG BENER (PAKAI 's' DAN '.platform')
+                            final result = await FilePicker.platform.pickFiles(
+                              allowMultiple: true,
+                              type: FileType.custom,
+                              allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+                              withData: true,
+                            );
 
-                      if (pickedFile == null)
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            try {
-                              final file = await FilePicker.pickFile(
-                                type: FileType.custom,
-                                allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
-                              );
-
-                              if (file != null) {
-                                final ext = file.extension?.toLowerCase();
-                                const validExt = ['pdf', 'jpg', 'jpeg', 'png'];
-
-                                if (ext == null || !validExt.contains(ext)) {
+                            if (result != null && result.files.isNotEmpty) {
+                              List<PlatformFile> validFiles = [];
+                              for (var file in result.files) {
+                                if (file.size > 2 * 1024 * 1024) {
                                   setModalState(() {
-                                    localError = 'Format file tidak didukung. Hanya PDF, JPG, JPEG, dan PNG.';
+                                    localError = 'File ${file.name} melebihi batas 2 MB.';
                                   });
                                   return;
                                 }
-
-                                final size = (await file.length()) ?? file.lengthSync() ?? 0;
-                                if (size > 2 * 1024 * 1024) {
-                                  setModalState(() {
-                                    localError = 'Ukuran file melebihi batas maksimal 2 MB.';
-                                  });
-                                  return;
-                                }
-
-                                final bytes = await file.readAsBytes();
-
-                                setModalState(() {
-                                  pickedFile = file;
-                                  pickedFileSize = size;
-                                  pickedFileBytes = bytes;
-                                  localError = null;
-                                  // Beri saran nama dokumen jika masih kosong
-                                  if (namaDokumenController.text.trim().isEmpty) {
-                                    namaDokumenController.text = file.name;
-                                  }
-                                });
+                                validFiles.add(file);
                               }
-                            } catch (e) {
+                              
                               setModalState(() {
-                                localError = 'Gagal memilih file: $e';
+                                pickedFiles = validFiles;
+                                localError = null;
+                                if (namaDokumenController.text.trim().isEmpty && validFiles.length == 1) {
+                                  namaDokumenController.text = validFiles.first.name;
+                                }
                               });
                             }
-                          },
-                          icon: const Icon(Icons.attach_file),
-                          label: const Text('Pilih Berkas dari Perangkat'),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                        )
-                      else
-                        Container(
+                          } catch (e) {
+                            setModalState(() => localError = 'Gagal memilih file: $e');
+                          }
+                        },
+                        icon: const Icon(Icons.attach_file),
+                        label: const Text('Pilih Berkas dari Perangkat'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+
+                      if (pickedFiles != null && pickedFiles!.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        ...pickedFiles!.map((file) => Container(
+                          margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: Colors.blue.shade50,
@@ -296,90 +232,69 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                           child: Row(
                             children: [
                               Icon(
-                                pickedFile!.extension?.toLowerCase() == 'pdf'
-                                    ? Icons.picture_as_pdf
-                                    : Icons.image,
-                                color: Colors.blue.shade800,
-                                size: 28,
+                                file.extension?.toLowerCase() == 'pdf' ? Icons.picture_as_pdf : Icons.image,
+                                color: Colors.blue.shade800, size: 24,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      pickedFile!.name,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${((pickedFileSize ?? 0) / 1024).toStringAsFixed(1)} KB',
-                                      style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                                    ),
+                                    Text(file.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    Text('${(file.size / 1024).toStringAsFixed(1)} KB', style: TextStyle(color: Colors.grey.shade600, fontSize: 11)),
                                   ],
                                 ),
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.cancel, color: Colors.grey),
-                                tooltip: 'Hapus berkas terpilih',
-                                onPressed: () {
-                                  setModalState(() {
-                                    pickedFile = null;
-                                    pickedFileSize = null;
-                                    pickedFileBytes = null;
-                                  });
-                                },
-                              ),
                             ],
                           ),
+                        )),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: () => setModalState(() => pickedFiles = null),
+                            child: const Text('Hapus Semua Pilihan', style: TextStyle(color: Colors.red)),
+                          ),
                         ),
+                      ],
 
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
 
-                      // Tombol Eksekusi Upload
                       ElevatedButton(
                         onPressed: provider.isUploadingDokumen
                             ? null
                             : () async {
-                                if (!formKey.currentState!.validate()) {
+                                if (!formKey.currentState!.validate()) return;
+                                if (pickedFiles == null || pickedFiles!.isEmpty) {
+                                  setModalState(() => localError = 'Silakan pilih minimal 1 file dokumen.');
                                   return;
                                 }
 
-                                if (pickedFile == null) {
-                                  setModalState(() {
-                                    localError = 'Silakan pilih file dokumen terlebih dahulu.';
-                                  });
-                                  return;
-                                }
+                                setModalState(() => localError = null);
 
-                                setModalState(() {
-                                  localError = null;
-                                });
+                                final futures = pickedFiles!.map((file) async {
+                                  return provider.uploadDokumen(
+                                    idPengajuan: pengajuan.idPengajuan,
+                                    namaDokumen: namaDokumenController.text.trim(),
+                                    filePath: file.path,
+                                    fileBytes: file.bytes,
+                                    filename: file.name,
+                                  );
+                                }).toList();
 
-                                final uploaded = await provider.uploadDokumen(
-                                  idPengajuan: pengajuan.idPengajuan,
-                                  namaDokumen: namaDokumenController.text.trim(),
-                                  filePath: pickedFile!.path,
-                                  fileBytes: pickedFileBytes,
-                                  filename: pickedFile!.name,
-                                );
+                                final results = await Future.wait(futures);
+                                final failed = results.where((r) => r == null).length;
 
-                                if (uploaded != null) {
-                                  if (modalContext.mounted) {
-                                    Navigator.of(modalContext).pop();
+                                if (modalContext.mounted) {
+                                  Navigator.of(modalContext).pop();
+                                  if (failed == 0) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Dokumen "${uploaded.namaDokumen}" berhasil diunggah.'),
-                                        backgroundColor: Colors.green,
-                                      ),
+                                      SnackBar(content: Text('${pickedFiles!.length} dokumen berhasil diunggah.'), backgroundColor: Colors.green),
+                                    );
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('$failed dokumen gagal diunggah.'), backgroundColor: Colors.red),
                                     );
                                   }
-                                } else {
-                                  setModalState(() {
-                                    localError = provider.errorMessage ?? 'Gagal mengunggah dokumen.';
-                                  });
                                 }
                               },
                         style: ElevatedButton.styleFrom(
@@ -389,17 +304,10 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
                         child: provider.isUploadingDokumen
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text(
-                                'Unggah Dokumen',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                            : Text(
+                                'Unggah Semua Dokumen (${pickedFiles?.length ?? 0})',
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                               ),
                       ),
                     ],
@@ -417,7 +325,7 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Detail Pengajuan #${widget.idPengajuan}'),
+        title: const Text('Detail Pengajuan'),
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
       ),
@@ -445,17 +353,9 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                   children: [
                     const Icon(Icons.error_outline, size: 48, color: Colors.red),
                     const SizedBox(height: 16),
-                    Text(
-                      provider.errorMessage!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.red, fontSize: 14),
-                    ),
+                    Text(provider.errorMessage!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red, fontSize: 14)),
                     const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: _loadDetail,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Coba Lagi'),
-                    ),
+                    ElevatedButton.icon(onPressed: _loadDetail, icon: const Icon(Icons.refresh), label: const Text('Coba Lagi')),
                   ],
                 ),
               ),
@@ -464,9 +364,7 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
 
           final pengajuan = provider.selectedPengajuan;
           if (pengajuan == null) {
-            return const Center(
-              child: Text('Data pengajuan tidak ditemukan.'),
-            );
+            return const Center(child: Text('Data pengajuan tidak ditemukan.'));
           }
 
           return RefreshIndicator(
@@ -477,15 +375,10 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Kartu Status & Info Permohonan
                   _buildStatusCard(pengajuan),
                   const SizedBox(height: 16),
-
-                  // 2. Kartu Rincian Jenis Surat
                   _buildJenisSuratCard(pengajuan),
                   const SizedBox(height: 16),
-
-                  // 3. Kartu Daftar Dokumen Terlampir & Aksi Upload
                   _buildDokumenSection(context, pengajuan),
                 ],
               ),
@@ -513,9 +406,9 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Pengajuan #${pengajuan.idPengajuan}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                const Text(
+                  'Informasi Pengajuan',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -530,11 +423,7 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                       const SizedBox(width: 4),
                       Text(
                         pengajuan.status,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                          color: statusColor,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: statusColor),
                       ),
                     ],
                   ),
@@ -547,13 +436,11 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                 const Icon(Icons.calendar_today_outlined, size: 15, color: Colors.grey),
                 const SizedBox(width: 6),
                 Text(
-                  'Tanggal Pengajuan: ${_formatTanggalIndonesia(pengajuan.tanggalPengajuan)}',
+                  'Tanggal: ${_formatTanggalIndonesia(pengajuan.tanggalPengajuan)}',
                   style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
                 ),
               ],
             ),
-
-            // Catatan Petugas Kelurahan
             if (pengajuan.catatan != null && pengajuan.catatan!.isNotEmpty) ...[
               const SizedBox(height: 14),
               Container(
@@ -562,39 +449,25 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                 decoration: BoxDecoration(
                   color: pengajuan.isDitolak ? Colors.red.shade50 : Colors.blue.shade50,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: pengajuan.isDitolak ? Colors.red.shade200 : Colors.blue.shade200,
-                  ),
+                  border: Border.all(color: pengajuan.isDitolak ? Colors.red.shade200 : Colors.blue.shade200),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          pengajuan.isDitolak ? Icons.cancel_outlined : Icons.info_outline,
-                          size: 16,
-                          color: pengajuan.isDitolak ? Colors.red : Colors.blue.shade800,
-                        ),
+                        Icon(pengajuan.isDitolak ? Icons.cancel_outlined : Icons.info_outline, size: 16, color: pengajuan.isDitolak ? Colors.red : Colors.blue.shade800),
                         const SizedBox(width: 6),
                         Text(
                           'Catatan Petugas Kelurahan:',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                            color: pengajuan.isDitolak ? Colors.red.shade900 : Colors.blue.shade900,
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: pengajuan.isDitolak ? Colors.red.shade900 : Colors.blue.shade900),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text(
                       pengajuan.catatan!,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: pengajuan.isDitolak ? Colors.red.shade900 : Colors.blue.shade900,
-                        fontStyle: FontStyle.italic,
-                      ),
+                      style: TextStyle(fontSize: 13, color: pengajuan.isDitolak ? Colors.red.shade900 : Colors.blue.shade900, fontStyle: FontStyle.italic),
                     ),
                   ],
                 ),
@@ -627,24 +500,14 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                 ),
               ],
             ),
-            if (pengajuan.jenisSurat?.deskripsi != null &&
-                pengajuan.jenisSurat!.deskripsi!.isNotEmpty) ...[
+            if (pengajuan.jenisSurat?.deskripsi != null && pengajuan.jenisSurat!.deskripsi!.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(
-                pengajuan.jenisSurat!.deskripsi!,
-                style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
-              ),
+              Text(pengajuan.jenisSurat!.deskripsi!, style: TextStyle(color: Colors.grey.shade700, fontSize: 13)),
             ],
             const Divider(height: 20),
-            const Text(
-              'Persyaratan yang Diperlukan:',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.blueGrey),
-            ),
+            const Text('Persyaratan yang Diperlukan:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.blueGrey)),
             const SizedBox(height: 6),
-            Text(
-              pengajuan.jenisSurat?.persyaratan ?? 'Belum ada data persyaratan.',
-              style: const TextStyle(fontSize: 13, height: 1.4),
-            ),
+            Text(pengajuan.jenisSurat?.persyaratan ?? 'Belum ada data persyaratan.', style: const TextStyle(fontSize: 13, height: 1.4)),
           ],
         ),
       ),
@@ -660,53 +523,35 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Dokumen
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
+                const Row(
                   children: [
-                    const Icon(Icons.folder_shared_outlined, color: Colors.blueGrey),
-                    const SizedBox(width: 8),
-                    const Text(
-                      'Dokumen Persyaratan',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
+                    Icon(Icons.folder_shared_outlined, color: Colors.blueGrey),
+                    SizedBox(width: 8),
+                    Text('Dokumen Persyaratan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   ],
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '${pengajuan.dokumen.length}/5',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
+                  decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(12)),
+                  child: Text('${pengajuan.dokumen.length}/5', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
             const SizedBox(height: 12),
 
-            // Daftar Berkas Terlampir
             if (pengajuan.dokumen.isEmpty)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
+                decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.grey.shade200)),
                 child: const Column(
                   children: [
                     Icon(Icons.upload_file, color: Colors.grey, size: 36),
                     SizedBox(height: 8),
-                    Text(
-                      'Belum ada dokumen yang diunggah.',
-                      style: TextStyle(color: Colors.grey, fontSize: 13),
-                    ),
+                    Text('Belum ada dokumen yang diunggah.', style: TextStyle(color: Colors.grey, fontSize: 13)),
                   ],
                 ),
               )
@@ -724,14 +569,11 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
 
             const SizedBox(height: 16),
 
-            // Aksi / Info Upload Dokumen
             if (pengajuan.canUploadDokumen) ...[
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    _showUploadModal(context, pengajuan);
-                  },
+                  onPressed: () => _showUploadModal(context, pengajuan),
                   icon: const Icon(Icons.upload_file),
                   label: Text('Unggah Dokumen (${pengajuan.dokumen.length}/5)'),
                   style: ElevatedButton.styleFrom(
@@ -749,27 +591,16 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
                 decoration: BoxDecoration(
                   color: pengajuan.isDisetujui ? Colors.green.shade50 : Colors.red.shade50,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: pengajuan.isDisetujui ? Colors.green.shade200 : Colors.red.shade200,
-                  ),
+                  border: Border.all(color: pengajuan.isDisetujui ? Colors.green.shade200 : Colors.red.shade200),
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      pengajuan.isDisetujui ? Icons.check_circle : Icons.lock_outline,
-                      color: pengajuan.isDisetujui ? Colors.green : Colors.red,
-                      size: 20,
-                    ),
+                    Icon(pengajuan.isDisetujui ? Icons.check_circle : Icons.lock_outline, color: pengajuan.isDisetujui ? Colors.green : Colors.red, size: 20),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        pengajuan.isDisetujui
-                            ? 'Pengajuan telah disetujui. Unggah dokumen telah ditutup.'
-                            : 'Pengajuan telah ditolak. Dokumen tidak dapat diubah lagi.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: pengajuan.isDisetujui ? Colors.green.shade900 : Colors.red.shade900,
-                        ),
+                        pengajuan.isDisetujui ? 'Pengajuan telah disetujui. Unggah dokumen telah ditutup.' : 'Pengajuan telah ditolak. Dokumen tidak dapat diubah lagi.',
+                        style: TextStyle(fontSize: 12, color: pengajuan.isDisetujui ? Colors.green.shade900 : Colors.red.shade900),
                       ),
                     ),
                   ],
@@ -779,21 +610,12 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.amber.shade200),
-                ),
+                decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.amber.shade200)),
                 child: const Row(
                   children: [
                     Icon(Icons.info_outline, color: Colors.brown, size: 20),
                     SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Batas maksimal 5 dokumen telah terpenuhi untuk pengajuan ini.',
-                        style: TextStyle(fontSize: 12, color: Colors.brown),
-                      ),
-                    ),
+                    Expanded(child: Text('Batas maksimal 5 dokumen telah terpenuhi untuk pengajuan ini.', style: TextStyle(fontSize: 12, color: Colors.brown))),
                   ],
                 ),
               ),
@@ -817,50 +639,30 @@ class _DetailPengajuanScreenState extends State<DetailPengajuanScreen> {
           CircleAvatar(
             radius: 14,
             backgroundColor: Colors.blue.shade100,
-            child: Text(
-              '$urutan',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: Colors.blue.shade900,
-              ),
-            ),
+            child: Text('$urutan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.blue.shade900)),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  dokumen.namaDokumen,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                ),
+                Text(dokumen.namaDokumen, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                 if (dokumen.createdAt != null) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    'Diunggah: ${_formatTanggalIndonesia(dokumen.createdAt)}',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
-                  ),
+                  Text('Diunggah: ${_formatTanggalIndonesia(dokumen.createdAt)}', style: TextStyle(color: Colors.grey.shade600, fontSize: 11)),
                 ],
               ],
             ),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: Colors.green.shade50,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.green.shade200),
-            ),
+            decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.green.shade200)),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.check, size: 12, color: Colors.green),
                 SizedBox(width: 2),
-                Text(
-                  'Tersimpan',
-                  style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold),
-                ),
+                Text('Tersimpan', style: TextStyle(color: Colors.green, fontSize: 10, fontWeight: FontWeight.bold)),
               ],
             ),
           ),

@@ -26,6 +26,7 @@ Route::get('/jenis-surat/{id}', [JenisSuratController::class, 'show']);
 */
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::put('/user/profile', [AuthController::class, 'updateProfile']);
 
     // FR-04 & FR-07: Pengajuan Surat (Warga / Admin)
     Route::get('/pengajuan', [PengajuanController::class, 'index']);

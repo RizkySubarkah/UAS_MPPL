@@ -81,7 +81,7 @@
 </div>
 
 <!-- Alur Pengajuan & Bar Proporsi -->
-<section class="kd-card">
+<section class="kd-card" style="margin-bottom: 24px;">
     <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px;">
         <h2 class="kd-h2">Alur pengajuan</h2>
         <span style="font-size: 14px; font-weight: 600; color: #4B6662;">Total {{ $total }} pengajuan</span>
@@ -141,70 +141,5 @@
             @endforeach
         </div>
     </div>
-</section>
-
-<!-- Pengajuan Terbaru (5 Data Teratas) -->
-<section class="kd-card-table">
-    <div class="kd-card-table-head">
-        <h2 class="kd-h2">Pengajuan terbaru</h2>
-        <a href="{{ route('admin.pengajuan.index') }}" style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: #0B4F4A;">
-            <span>Lihat semua</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6"></path>
-            </svg>
-        </a>
-    </div>
-
-    @if (($pengajuanTerbaru ?? collect())->isEmpty())
-        <div class="kd-empty">
-            <div class="kd-empty-icon">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"></path>
-                </svg>
-            </div>
-            <p>Belum ada pengajuan surat dari warga.</p>
-            <span>Pengajuan baru yang dikirim warga lewat aplikasi akan langsung muncul di sini.</span>
-        </div>
-    @else
-        <div class="kd-table-wrap">
-            <table class="kd-table" aria-label="Pengajuan terbaru">
-                <thead>
-                    <tr>
-                        <th>Pemohon</th>
-                        <th>Jenis Surat</th>
-                        <th>Tanggal</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($pengajuanTerbaru as $item)
-                        @php
-                            $namaPemohon = $item->user?->nama ?? '-';
-                            $inisial = $namaPemohon !== '-' ? mb_strtoupper(mb_substr($namaPemohon, 0, 1)) : '?';
-                        @endphp
-                        <tr>
-                            <td>
-                                <div class="kd-applicant">
-                                    <span class="kd-applicant-avatar">{{ $inisial }}</span>
-                                    <span style="font-weight: 700; color: #10302D;">{{ $namaPemohon }}</span>
-                                </div>
-                            </td>
-                            <td style="color: #35524F;">{{ $item->jenisSurat?->nama_surat ?? '-' }}</td>
-                            <td style="color: #35524F;">{{ \Carbon\Carbon::parse($item->tanggal_pengajuan)->locale('id')->translatedFormat('j M Y') }}</td>
-                            <td>
-                                @include('partials.status-badge', ['status' => $item->status])
-                            </td>
-                            <td>
-                                <a href="{{ route('admin.pengajuan.show', $item->id_pengajuan) }}" class="kd-btn kd-btn--primary kd-btn--sm">
-                                    Periksa
-                                </a>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    @endif
 </section>
 @endsection

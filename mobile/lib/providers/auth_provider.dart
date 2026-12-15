@@ -200,6 +200,46 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Fitur Edit Profil (BARU DITAMBAHKAN DI SINI)
+  Future<bool> updateProfile({
+    required String nama,
+    required String email,
+    String? password,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final response = await apiService.put('/user/profile', {
+        'nama': nama.trim(),
+        'email': email.trim(),
+        if (password != null && password.isNotEmpty) 'password': password,
+      });
+
+      final userData = response['data']['user'] as Map<String, dynamic>;
+      _user = UserModel.fromJson(userData);
+
+      // Simpan data user baru ke SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('auth_user', jsonEncode(_user!.toJson()));
+
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _errorMessage = 'Terjadi kesalahan: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> _clearLocalStorage() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');

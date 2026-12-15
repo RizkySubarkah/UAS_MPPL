@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.kelurahan_digital"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -42,4 +42,11 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+
+android {
+    namespace = "com.example.kelurahan_digital"
+    compileSdk = 36 // <--- WAJIB 36
+    // ...
 }

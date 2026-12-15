@@ -25,9 +25,7 @@ class ApiService {
   }
 
   Map<String, String> _getHeaders({bool isMultipart = false}) {
-    final headers = <String, String>{
-      'Accept': 'application/json',
-    };
+    final headers = <String, String>{'Accept': 'application/json'};
 
     if (!isMultipart) {
       headers['Content-Type'] = 'application/json';
@@ -41,7 +39,10 @@ class ApiService {
   }
 
   /// Request HTTP POST
-  Future<Map<String, dynamic>> post(String endpoint, Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>> post(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
     final uri = Uri.parse('${AppConfig.baseUrl}$endpoint');
 
     try {
@@ -53,7 +54,33 @@ class ApiService {
 
       return _handleResponse(response);
     } on SocketException {
-      throw ApiException('Gagal terhubung ke server backend. Pastikan server aktif dan URL tepat.');
+      throw ApiException(
+        'Gagal terhubung ke server backend. Pastikan server aktif dan URL tepat.',
+      );
+    } on http.ClientException {
+      throw ApiException('Koneksi terputus saat menghubungi server.');
+    }
+  }
+
+  /// Request HTTP PUT (BARU DITAMBAHKAN UNTUK EDIT PROFIL)
+  Future<Map<String, dynamic>> put(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
+    final uri = Uri.parse('${AppConfig.baseUrl}$endpoint');
+
+    try {
+      final response = await http.put(
+        uri,
+        headers: _getHeaders(),
+        body: jsonEncode(body),
+      );
+
+      return _handleResponse(response);
+    } on SocketException {
+      throw ApiException(
+        'Gagal terhubung ke server backend. Pastikan server aktif dan URL tepat.',
+      );
     } on http.ClientException {
       throw ApiException('Koneksi terputus saat menghubungi server.');
     }
@@ -76,17 +103,21 @@ class ApiService {
       request.fields.addAll(fields);
 
       if (filePath != null && filePath.isNotEmpty) {
-        request.files.add(await http.MultipartFile.fromPath(
-          fileField,
-          filePath,
-          filename: filename,
-        ));
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            fileField,
+            filePath,
+            filename: filename,
+          ),
+        );
       } else if (fileBytes != null && fileBytes.isNotEmpty) {
-        request.files.add(http.MultipartFile.fromBytes(
-          fileField,
-          fileBytes,
-          filename: filename ?? 'dokumen_upload',
-        ));
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            fileField,
+            fileBytes,
+            filename: filename ?? 'dokumen_upload',
+          ),
+        );
       } else {
         throw ApiException('Berkas dokumen tidak ditemukan untuk diunggah.');
       }
@@ -96,7 +127,9 @@ class ApiService {
 
       return _handleResponse(response);
     } on SocketException {
-      throw ApiException('Gagal terhubung ke server backend. Pastikan server aktif dan URL tepat.');
+      throw ApiException(
+        'Gagal terhubung ke server backend. Pastikan server aktif dan URL tepat.',
+      );
     } on http.ClientException {
       throw ApiException('Koneksi terputus saat menghubungi server.');
     }
@@ -107,14 +140,13 @@ class ApiService {
     final uri = Uri.parse('${AppConfig.baseUrl}$endpoint');
 
     try {
-      final response = await http.get(
-        uri,
-        headers: _getHeaders(),
-      );
+      final response = await http.get(uri, headers: _getHeaders());
 
       return _handleResponse(response);
     } on SocketException {
-      throw ApiException('Gagal terhubung ke server backend. Pastikan server aktif dan URL tepat.');
+      throw ApiException(
+        'Gagal terhubung ke server backend. Pastikan server aktif dan URL tepat.',
+      );
     } on http.ClientException {
       throw ApiException('Koneksi terputus saat menghubungi server.');
     }
@@ -131,7 +163,9 @@ class ApiService {
       // Body bukan JSON valid
     }
 
-    final message = data['message'] ?? 'Terjadi kesalahan pada server (${response.statusCode}).';
+    final message =
+        data['message'] ??
+        'Terjadi kesalahan pada server (${response.statusCode}).';
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return data;
@@ -145,7 +179,9 @@ class ApiService {
     } else if (response.statusCode == 404) {
       throw ApiException(message, statusCode: 404);
     } else if (response.statusCode == 422) {
-      final errors = data['errors'] is Map<String, dynamic> ? data['errors'] as Map<String, dynamic> : null;
+      final errors = data['errors'] is Map<String, dynamic>
+          ? data['errors'] as Map<String, dynamic>
+          : null;
       throw ApiException(message, statusCode: 422, errors: errors);
     } else {
       throw ApiException(message, statusCode: response.statusCode);
